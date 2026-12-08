@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # PWA for City Help v5: evolve city-os-mobile
@@ -69,9 +69,9 @@ Screenshots: scratchpad `shots/` (volatile). Metrics are my own checks, not the 
 | Heavy monospace caps | Titles, labels, buttons all monospace caps | Keep for badges and IDs; sans for titles and buttons |
 | Primary action below the fold | Ticket detail puts description, SLA, location, comment before actions | Sticky action bar; SV verify and send back visible first |
 
-## 5. Options
+## 5. Options (each option is its own section below)
 
-### Option: Evolve city-os-mobile in place (recommended)
+## Option: Evolve city-os-mobile in place (recommended)
 
 Keep the PWA + BFF. Move the data layer (`help-api.ts`, `packages/schemas`) to the v5 API contract one lane at a time, show screens and actions by role from the server's `available_actions`, add an SV verify and approve view, and fix the findings in section 4.
 
@@ -81,7 +81,7 @@ Keep the PWA + BFF. Move the data layer (`help-api.ts`, `packages/schemas`) to t
 - **Platform fit:** UNKNOWN (not retrieved: platform pack unavailable).
 - **Grounding:** UNKNOWN (not retrieved: platform pack unavailable; no `codemax` CLI or `TAPWAY_SPECS_DIR`). Local evidence: `repos/city-os-mobile/README.md`, `docs/brainstorming/pwa-field-officer-readiness.md`.
 
-### Option: Make the v5 web app itself installable and responsive
+## Option: Make the v5 web app itself installable and responsive
 
 Add a manifest and service worker to `city-help-2.0` web, and make its HUD pages responsive. Retire or freeze `city-os-mobile`.
 
@@ -91,7 +91,7 @@ Add a manifest and service worker to `city-help-2.0` web, and make its HUD pages
 - **Platform fit:** UNKNOWN (not retrieved: platform pack unavailable).
 - **Grounding:** UNKNOWN (not retrieved: platform pack unavailable). Not chosen: contradicts the confirmed intent to evolve `city-os-mobile`.
 
-### Option: New mobile shell reusing v5 packages
+## Option: New mobile shell reusing v5 packages
 
 Create a new mobile app that imports v5 UI components and API client from shared packages, and drop the current screens.
 
@@ -101,7 +101,7 @@ Create a new mobile app that imports v5 UI components and API client from shared
 - **Platform fit:** UNKNOWN (not retrieved: platform pack unavailable).
 - **Grounding:** UNKNOWN (not retrieved: platform pack unavailable). Not chosen for now: revisit only if the v5 contract gap (section 7) is large.
 
-### Option: PWA plus Capacitor wrapper
+## Option: PWA plus Capacitor wrapper
 
 The evolve-in-place PWA packaged as Play Store and App Store apps with Capacitor. Same code, native shell for push and install.
 
@@ -111,7 +111,7 @@ The evolve-in-place PWA packaged as Play Store and App Store apps with Capacitor
 - **Platform fit:** UNKNOWN (not retrieved: platform pack unavailable).
 - **Grounding:** UNKNOWN (not retrieved: platform pack unavailable). Not chosen now: fallback if iOS push proves too unreliable on personal iPhones.
 
-### Option: Server-driven views (refinement of evolving in place)
+## Option: Server-driven views (refinement of evolving in place)
 
 The BFF returns a ready-made view per role from v5 (statuses, allowed actions, form fields). The PWA only renders it. The app already reads `available_actions` from the server, so this extends an existing pattern.
 
@@ -121,7 +121,7 @@ The BFF returns a ready-made view per role from v5 (statuses, allowed actions, f
 - **Platform fit:** UNKNOWN (not retrieved: platform pack unavailable).
 - **Grounding:** UNKNOWN (not retrieved: platform pack unavailable). Local evidence: `available_actions` in `apps/pwa/src/lib/help-api.ts`. Decide after the step 1 contract gap check.
 
-### Option: Chat bot for technicians, PWA for supervisors only
+## Option: Chat bot for technicians, PWA for supervisors only
 
 A WhatsApp or Telegram bot sends assignments and takes photos and shared location from technicians. The PWA covers supervisor verification and approvals.
 
@@ -131,7 +131,7 @@ A WhatsApp or Telegram bot sends assignments and takes photos and shared locatio
 - **Platform fit:** UNKNOWN (not retrieved: platform pack unavailable).
 - **Grounding:** UNKNOWN (not retrieved: platform pack unavailable). Not chosen: conflicts with the confirmed intent and GPS evidence rule.
 
-### Option: Separate `/m` mobile routes inside the v5 web app
+## Option: Separate `/m` mobile routes inside the v5 web app
 
 Mobile-first routes in `city-help-2.0` that reuse v5 components and call the v5 API directly; the app is installable.
 
