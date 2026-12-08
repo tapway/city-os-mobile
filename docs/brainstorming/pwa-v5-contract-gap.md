@@ -47,7 +47,9 @@ The gap is smaller than feared. v5 keeps a mobile-specific route and the app alr
 | Live updates | **Live updates.** v5 has an SSE stream `/api/v1/events/stream`; mobile uses push and the bell only | `events.py` | Optional | Later |
 | Supervision requests and approvals | **Supervision requests and approvals** (`/api/v1/supervisions`, `/api/v1/approvals`) not used by mobile | route lists | SV approvals, if "approvals" means these | Decide with step 4 |
 
-## 3. What this changes in the plan
+## Approach: what this changes in the plan
+
+Grounding: UNKNOWN (not retrieved: platform pack unavailable; no `codemax` CLI or `TAPWAY_SPECS_DIR`). Local evidence: the tables above, read from code on 8 Dec.
 
 - **Evolving in place holds, and server-driven views are mostly already there.** The server decides the action list, so adding verify, review and send back is mostly mapping `available_actions` to buttons and inputs, not a new contract. E (a BFF view layer) is not needed.
 - **Step 2 gets a check, not a task:** department scoping. If the `city-os-mobile` client has no `department_code` mapper, technicians see an empty list. This is a City Guard realm change, so it belongs in the City Guard issue.
