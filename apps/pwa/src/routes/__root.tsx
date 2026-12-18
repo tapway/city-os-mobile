@@ -1,9 +1,13 @@
+import { useRef } from 'react';
 import { Outlet, Link, useLocation } from '@tanstack/react-router';
-import { List, Clock, Plus } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { List, Clock, Plus, RefreshCw } from 'lucide-react';
 import { logout, getSessionUser } from '../lib/auth';
 import { canCreateTickets } from '../lib/permissions';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useOfflineSync } from '../hooks/useOfflineSync';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { PULL_THRESHOLD } from '../lib/pull-to-refresh';
 import { authNotice, syncNotice, otherUserNotice, photoDroppedNotice, lockedNotice, logoutWarning } from '../lib/offline-queue';
 import { useLang } from '../i18n/react';
 import { AppHeader } from './app-header';
@@ -54,6 +58,10 @@ export function RootLayout() {
     await logout();
   };
   const isLogin = location.pathname === '/login';
+  const mainRef = useRef<HTMLElement>(null);
+  const queryClient = useQueryClient();
+  // Reloads what is on screen: the open ticket and its activity, or the ticket list.
+  const pull = usePullToRefresh(mainRef, () => queryClient.invalidateQueries({ refetchType: 'active' }));
   const isActive = (path: string) =>
     path === '/tickets'
       ? location.pathname === '/' || location.pathname.startsWith('/tickets')
@@ -64,7 +72,16 @@ export function RootLayout() {
       {!isLogin && (
         <AppHeader onSignOut={signOut} />
       )}
-      <main className="app-content">
+      <main className="app-content" ref={mainRef}>
+        {(pull.distance > 0 || pull.refreshing) && (
+          <div
+            aria-hidden="true"
+            data-testid="pull-indicator"
+            style={{ display: 'flex', justifyContent: 'center', height: pull.refreshing ? 36 : pull.distance, overflow: 'hidden', color: 'var(--cyan)', opacity: pull.refreshing ? 1 : Math.min(1, pull.distance / PULL_THRESHOLD) }}
+          >
+            <RefreshCw size={18} className={pull.refreshing ? 'animate-spin' : undefined} style={{ alignSelf: 'center' }} />
+          </div>
+        )}
         {!isLogin && signInNotice && (
           <div
             role="alert"

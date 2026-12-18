@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, MapPin, Clock, AlertTriangle, MessageSquare, Camera, X, Lock, AlertCircle, RefreshCw } from 'lucide-react';
+import { ArrowLeft, MapPin, Clock, AlertTriangle, MessageSquare, Camera, X, Lock, AlertCircle } from 'lucide-react';
 import { Button, Badge } from '@city-os/ui';
 import {
   getTicket,
@@ -20,7 +20,7 @@ import { enqueueMutation, hasQueuedForTicket } from '../lib/offline-queue';
 import { submitStatusUpdate } from '../lib/submit-update';
 import { submitEvidence } from '../lib/submit-evidence';
 import { isTicketLocked } from '../lib/api';
-import { LIVE_TICKET_QUERY, refreshTicketPage } from '../lib/live-ticket';
+import { LIVE_TICKET_QUERY } from '../lib/live-ticket';
 import { actionButtons, missingRequirements, buildActionUpdate, staleConflictMessage, clampNote, noteCounter, type FieldAction } from '../lib/ticket-actions';
 import { MAX_NOTE_LENGTH, MAX_EVIDENCE_PHOTOS } from '../lib/help-api';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -60,7 +60,7 @@ export function TicketDetailPage() {
   const [formError, setFormError] = useState<Msg | null>(null);
   const [notice, setNotice] = useState<Msg | null>(null);
 
-  const { data: ticket, isLoading, error, isFetching } = useQuery({
+  const { data: ticket, isLoading, error } = useQuery({
     queryKey: ['ticket', ticketUid],
     queryFn: () => getTicket(ticketUid),
     enabled: !!ticketUid,
@@ -260,33 +260,17 @@ export function TicketDetailPage() {
 
   return (
     <div className="app-content" style={{ padding: '16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <button
-          type="button"
-          onClick={() => navigate({ to: '/tickets' })}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6, background: 'none',
-            border: 'none', color: 'var(--cyan)', cursor: 'pointer', fontFamily: 'var(--font-label)',
-            fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em',
-          }}
-        >
-          <ArrowLeft size={16} /> {t('detail.back')}
-        </button>
-        <button
-          type="button"
-          data-testid="ticket-refresh"
-          onClick={() => void refreshTicketPage(queryClient, ticketUid)}
-          disabled={isFetching}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6, background: 'none',
-            border: 'none', color: 'var(--cyan)', cursor: 'pointer', fontFamily: 'var(--font-label)',
-            fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em',
-          }}
-        >
-          <RefreshCw size={14} className={isFetching ? 'animate-spin' : undefined} />
-          {isFetching ? t('tickets.loading') : t('tickets.refresh')}
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={() => navigate({ to: '/tickets' })}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12, background: 'none',
+          border: 'none', color: 'var(--cyan)', cursor: 'pointer', fontFamily: 'var(--font-label)',
+          fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em',
+        }}
+      >
+        <ArrowLeft size={16} /> {t('detail.back')}
+      </button>
 
       {/* Header */}
       <div className="glass-panel" style={{ padding: '16px', marginBottom: 12 }}>
