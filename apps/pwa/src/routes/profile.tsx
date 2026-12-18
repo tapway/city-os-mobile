@@ -6,6 +6,7 @@ import { Block, BlockTitle, Button, List, ListItem, Toggle } from 'konsta/react'
 import { clockIn, clockOut, getAttendanceToday } from '../lib/help-api';
 import { getAccessToken, getSessionUser } from '../lib/auth';
 import { getTheme, setTheme } from '../lib/theme';
+import { clearLock, enrolLock, lockCredential, lockSupported, lockUser, saveLock, setUnlocked } from '../lib/app-lock';
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { useLang } from '../i18n/react';
 import { formatTime } from '../i18n/format';
@@ -146,6 +147,34 @@ export function ProfilePage() {
   const signOut = useContext(SignOutContext);
   const user = getSessionUser();
   const [dark, setDark] = useState(() => getTheme() === 'dark');
+  const lockId = lockUser(user);
+  const [lockOn, setLockOn] = useState(() => !!lockCredential(lockId));
+  const [lockAvailable, setLockAvailable] = useState(false);
+  const [lockBusy, setLockBusy] = useState(false);
+  const [lockError, setLockError] = useState(false);
+  useEffect(() => {
+    void lockSupported().then(setLockAvailable);
+  }, []);
+
+  const toggleLock = async () => {
+    if (!lockId) return;
+    setLockError(false);
+    if (lockOn) {
+      clearLock();
+      setLockOn(false);
+      return;
+    }
+    setLockBusy(true);
+    try {
+      saveLock(lockId, await enrolLock(lockId, user?.name || lockId));
+      setUnlocked(true); // just checked: do not lock this session straight away
+      setLockOn(true);
+    } catch {
+      setLockError(true);
+    } finally {
+      setLockBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!getAccessToken()) {
@@ -204,7 +233,19 @@ export function ProfilePage() {
             />
           }
         />
+        <ListItem
+          label={lockAvailable}
+          innerClassName="!min-h-11"
+          title={t('profile.appLock')}
+          text={lockAvailable ? t('profile.appLockHint') : t('profile.appLockNotAvailable')}
+          after={
+            lockAvailable && (
+              <Toggle component="div" checked={lockOn} disabled={lockBusy} onChange={() => void toggleLock()} />
+            )
+          }
+        />
       </List>
+      {lockError && <p role="alert" className="mx-4 text-sm" style={{ color: 'var(--danger)' }}>{t('profile.appLockFailed')}</p>}
 
       <BlockTitle>{t('profile.about')}</BlockTitle>
       <List strong inset>

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { Tabbar, TabbarLink } from 'konsta/react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,8 @@ import { authNotice, syncNotice, otherUserNotice, photoDroppedNotice, lockedNoti
 import { useLang } from '../i18n/react';
 import { AppHeader } from './app-header';
 import { SignOutContext } from './profile';
+import { LockScreen } from './lock-screen';
+import { isUnlocked, lockCredential, lockOnReturn, lockUser, setUnlocked } from '../lib/app-lock';
 import { useUnreadAlerts } from '../hooks/useUnreadAlerts';
 import { usePushLifecycle } from '../hooks/usePushLifecycle';
 import { disableDeviceAlerts } from '../lib/push-api';
@@ -56,8 +58,37 @@ export function RootLayout() {
       ? location.pathname === '/' || location.pathname.startsWith('/tickets')
       : location.pathname.startsWith(path);
 
+  // App Lock: locked on a cold start and after LOCK_AFTER_MS hidden.
+  const lockCred = lockCredential(lockUser(getSessionUser()));
+  const [, rerender] = useState(0);
+  const hiddenAt = useRef<number | null>(null);
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') hiddenAt.current = Date.now();
+      else if (lockOnReturn(hiddenAt.current, Date.now())) {
+        setUnlocked(false);
+        rerender((n) => n + 1);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+  const locked = !isLogin && !!lockCred && !isUnlocked();
+
   return (
-    <div className="app-shell" style={{ background: 'var(--bg-deep)' }}>
+    <>
+    {locked && (
+      <LockScreen
+        cred={lockCred}
+        onUnlocked={() => {
+          setUnlocked(true);
+          rerender((n) => n + 1);
+        }}
+        onSignOut={signOut}
+      />
+    )}
+    {/* Hidden, not unmounted, so pull to refresh keeps its element. */}
+    <div className="app-shell" style={{ background: 'var(--bg-deep)', display: locked ? 'none' : undefined }}>
       {!isLogin && <AppHeader />}
       <main className="app-content" ref={mainRef}>
         {(pull.distance > 0 || pull.refreshing) && (
@@ -220,5 +251,6 @@ export function RootLayout() {
         </Tabbar>
       )}
     </div>
+    </>
   );
 }
