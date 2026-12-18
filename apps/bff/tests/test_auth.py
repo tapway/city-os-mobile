@@ -304,6 +304,47 @@ def test_callback_remembers_the_identity_for_me(monkeypatch):
     assert me.json()["sub"] == "user-ops-user"
 
 
+def _jwt_of(payload: dict) -> str:
+    import base64, json as _json
+
+    seg = base64.urlsafe_b64encode(_json.dumps(payload).encode()).decode().rstrip("=")
+    return f"header.{seg}.sig"
+
+
+def test_identity_roles_include_city_help_client_roles():
+    """City Help permissions are client roles. They sit in the access token, while
+    the ID token (read first for the name) may carry none, so roles come from both."""
+    from src import auth as auth_mod
+
+    tokens = {
+        "id_token": _jwt_of({"sub": "u1", "preferred_username": "mohd"}),
+        "access_token": _jwt_of({
+            "realm_access": {"roles": ["officer"]},
+            "resource_access": {"city-help": {"roles": ["help:tickets:intake", "help:tickets:read"]}},
+        }),
+    }
+    identity = auth_mod._identity_claims(tokens)
+    assert identity["username"] == "mohd"
+    assert set(identity["roles"]) == {"officer", "help:tickets:intake", "help:tickets:read"}
+
+
+def test_identity_roles_ignore_other_clients_and_odd_values():
+    from src import auth as auth_mod
+
+    tokens = {
+        "id_token": _jwt_of({
+            "sub": "u1",
+            "preferred_username": "mohd",
+            "realm_access": {"roles": ["officer", 7]},
+            "resource_access": {
+                "city-nexus": {"roles": ["nexus:data:write"]},
+                "city-help": {"roles": "not-a-list"},
+            },
+        }),
+    }
+    assert auth_mod._identity_claims(tokens)["roles"] == ["officer"]
+
+
 def test_me_is_401_without_a_session():
     resp = TestClient(app).get("/auth/me")
     assert resp.status_code == 401

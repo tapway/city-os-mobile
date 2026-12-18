@@ -44,6 +44,7 @@ export const ms: Record<MessageKey, string> = {
   'login.cityGuard': 'Log masuk dengan City Guard',
   'login.username': 'Nama pengguna',
   'login.password': 'Kata laluan',
+  'login.code': 'Kod sekali guna (jika akaun anda ada)',
   'login.submit': 'Log masuk',
   'login.submitting': 'Sedang log masuk…',
   'login.error.401': 'Nama pengguna atau kata laluan tidak sah.',

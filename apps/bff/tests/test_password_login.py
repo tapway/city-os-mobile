@@ -257,6 +257,46 @@ def test_password_never_appears_in_logs_or_responses(caplog):
     assert PASSWORD not in caplog.text
 
 
+# --- one-time code (#26) ----------------------------------------------------
+
+CODE = "654321"
+
+
+@respx.mock
+def test_one_time_code_is_sent_as_totp_with_spaces_removed():
+    route = respx.post(_token_url()).mock(return_value=httpx.Response(200, json=_ok_tokens()))
+    resp = _post(TestClient(app), {"username": "ops_user", "password": PASSWORD, "code": " 654 321 "})
+    assert resp.status_code == 200
+    assert parse_qs(route.calls.last.request.content.decode())["totp"] == [CODE]
+
+
+@respx.mock
+@pytest.mark.parametrize("code", [None, "", "   "])
+def test_no_totp_is_sent_without_a_code(code):
+    route = respx.post(_token_url()).mock(return_value=httpx.Response(200, json=_ok_tokens()))
+    body = {"username": "ops_user", "password": PASSWORD}
+    if code is not None:
+        body["code"] = code
+    assert _post(TestClient(app), body).status_code == 200
+    assert "totp" not in parse_qs(route.calls.last.request.content.decode())
+
+
+def test_a_code_that_is_not_text_is_rejected():
+    resp = _post(TestClient(app), {"username": "ops_user", "password": PASSWORD, "code": 123456})
+    assert resp.status_code == 422
+    assert "123456" not in resp.text
+
+
+@respx.mock
+def test_wrong_code_reads_like_wrong_password(caplog):
+    caplog.set_level(logging.DEBUG)
+    respx.post(_token_url()).mock(return_value=httpx.Response(401, json={"error": "invalid_grant"}))
+    resp = _post(TestClient(app), {"username": "ops_user", "password": PASSWORD, "code": CODE})
+    assert resp.status_code == 401
+    assert CODE not in resp.text
+    assert CODE not in caplog.text
+
+
 # --- rate limit -----------------------------------------------------------
 
 
