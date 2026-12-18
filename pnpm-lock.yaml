@@ -20,6 +20,9 @@ importers:
       '@city-os/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@fontsource/barlow-condensed':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@radix-ui/react-dialog':
         specifier: ^1.1.0
         version: 1.1.23(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -41,6 +44,9 @@ importers:
       idb:
         specifier: ^8.0.0
         version: 8.0.3
+      konsta:
+        specifier: ^5.6.0
+        version: 5.6.0
       lucide-react:
         specifier: ^0.460.0
         version: 0.460.0(react@19.2.8)
@@ -989,6 +995,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/barlow-condensed@5.3.1':
+    resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
 
   '@inquirer/ansi@2.0.7':
     resolution: {integrity: sha512-3eTuUO1vH2cZm2ZKHeQxnOqlTi9EfZDGgIe3BL3I4u+rJHocr9Fz86M4fjYABPvFnQG/gGK551HqDiIcETwU6Q==}
@@ -2387,6 +2396,10 @@ packages:
   jsonpointer@5.0.1:
     resolution: {integrity: sha512-p/nXbhSEcu3pZRdkW1OfJhpsVtW1gd4Wa1fnQc9YLiTfAjn0312eMKimbdIQzuZl9aa9xUGaRlP9T/CJE/ditQ==}
     engines: {node: '>=0.10.0'}
+
+  konsta@5.6.0:
+    resolution: {integrity: sha512-qHFNSFXG6e5KBkm6zQkYttXBhOOu468t/vQIHYg3wnESGN5bq/vMSQikAq79iAnRuyahYQtznMOxuVaf4z8jTA==}
+    engines: {node: '>= 4.7.0'}
 
   leven@3.1.0:
     resolution: {integrity: sha512-qsda+H8jTaUaN/x5vzW2rzc+8Rw4TAQ/4KjB46IwK5VH+IlVeeeje/EoZRpiXvIqjFgK84QffqPztGI3VBLG1A==}
@@ -4151,6 +4164,8 @@ snapshots:
   '@esbuild/win32-x64@0.25.12':
     optional: true
 
+  '@fontsource/barlow-condensed@5.3.1': {}
+
   '@inquirer/ansi@2.0.7': {}
 
   '@inquirer/confirm@6.1.1(@types/node@26.1.2)':
@@ -5523,6 +5538,10 @@ snapshots:
       graceful-fs: 4.2.11
 
   jsonpointer@5.0.1: {}
+
+  konsta@5.6.0:
+    dependencies:
+      tailwind-merge: 3.6.0
 
   leven@3.1.0: {}
 

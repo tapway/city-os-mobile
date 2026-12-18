@@ -43,3 +43,6 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> (2026-11-26, 186c692)
 - **feat(pwa):** refresh control on the ticket page, reload it when the officer returns (2026-12-18, e82a67e)
 - **feat(pwa):** refresh control on the ticket page, reload it when the officer returns (2026-12-18, e82a67e)
+- **feat(pwa):** pull down to refresh, replacing the refresh button on the ticket page (2026-12-18, bd075a3)
+- **feat(pwa):** pull down to refresh, replacing the refresh button on the ticket page (2026-12-18, bd075a3)
+- **feat(pwa):** pull down to refresh, replacing the refresh button on the ticket page (2026-12-18, bd075a3)

@@ -1,16 +1,65 @@
 @import "tailwindcss";
+@import "konsta/react/theme.css";
 
 /* Tailwind v4 only scans this package by default. Button and Badge live in
    packages/ui, so without this their utility classes (h-11, bg-[var(--cyan)],
    rounded-sm ...) never reach the build and every CTA renders as bare text. */
 @source "../../../packages/ui/src";
 
+@theme {
+  --color-primary: #0e7490;
+  --font-sans: 'Barlow Condensed', system-ui, sans-serif;
+  --font-ios: 'Barlow Condensed', system-ui, sans-serif;
+}
+.dark {
+  --color-primary: #3de8ff;
+}
+.k-ios, .k-ios * {
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
+}
+
 /* ═══════════════════════════════════════════════════════════════
  * Terra HUD Theme — dark glass-morphism design system
  * Matches the City Help console aesthetic (PR #31 Terra theme)
  * ═══════════════════════════════════════════════════════════════ */
 
+/* Light is the default (outdoor use); the HUD blues come back under .dark. */
 :root {
+  /* Backgrounds */
+  --bg-deep: #f2f4f8;
+  --bg: #ffffff;
+  --glass: rgba(255, 255, 255, 0.88);
+  --glass-strong: rgba(255, 255, 255, 0.96);
+  --glass-weak: rgba(255, 255, 255, 0.6);
+
+  /* Borders */
+  --border: rgba(15, 23, 42, 0.12);
+  --border-bright: rgba(14, 116, 144, 0.4);
+
+  /* Text */
+  --ink: #0f172a;
+  --ink-dim: #475569;
+  --ink-faint: #56657a;
+
+  /* Accents */
+  --cyan: #0e7490;
+  --cyan-glow: rgba(14, 116, 144, 0.14);
+  --indigo: #4f46e5;
+  --indigo-glow: rgba(79, 70, 229, 0.16);
+
+  /* Semantic */
+  --safe: #047857;
+  --warn: #92400e;
+  --danger: #b91c1c;
+  --orange: #ea580c;
+
+  /* Typography */
+  --font-display: 'Barlow Condensed', system-ui, sans-serif;
+  --font-body: 'Barlow Condensed', system-ui, sans-serif;
+  --font-label: 'Barlow Condensed', system-ui, sans-serif;
+}
+
+.dark {
   /* Backgrounds */
   --bg-deep: #06080f;
   --bg: #0a0e1a;
@@ -39,10 +88,6 @@
   --danger: #ef4444;
   --orange: #f97316;
 
-  /* Typography */
-  --font-display: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
-  --font-body: -apple-system, 'Segoe UI', system-ui, sans-serif;
-  --font-label: 'SF Mono', 'Consolas', monospace;
 }
 
 /* Native-feel globals */
@@ -61,7 +106,7 @@ body {
 }
 
 /* HUD background grid pattern */
-body::before {
+html.dark body::before {
   content: '';
   position: fixed;
   inset: 0;

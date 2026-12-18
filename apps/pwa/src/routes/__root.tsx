@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { Outlet, Link, useLocation } from '@tanstack/react-router';
+import { Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { Tabbar, TabbarLink } from 'konsta/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { List, Clock, Plus, RefreshCw } from 'lucide-react';
 import { logout, getSessionUser } from '../lib/auth';
@@ -14,25 +15,10 @@ import { AppHeader } from './app-header';
 import { usePushLifecycle } from '../hooks/usePushLifecycle';
 import { disableDeviceAlerts } from '../lib/push-api';
 
-const NAV_ITEM_STYLE = {
-  display: 'flex',
-  flexDirection: 'column' as const,
-  alignItems: 'center',
-  padding: '4px 0',
-  textDecoration: 'none',
-};
-
-const NAV_LABEL_STYLE = {
-  fontFamily: 'var(--font-label)',
-  fontSize: '12px',
-  whiteSpace: 'nowrap' as const,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '0.1em',
-};
-
 export function RootLayout() {
   const { t, tm } = useLang();
   const location = useLocation();
+  const navigate = useNavigate();
   const online = useOnlineStatus();
   const { pending, syncing, lastResult, flush } = useOfflineSync();
   const droppedNotice = syncNotice(lastResult);
@@ -181,47 +167,32 @@ export function RootLayout() {
         <Outlet />
       </main>
       {!isLogin && (
-        <nav
-          className="app-bottom-nav flex justify-around items-center px-4 py-2"
-          aria-label={t('nav.aria')}
-          style={{ background: 'var(--glass)', borderTop: '1px solid var(--border)', backdropFilter: 'blur(24px)' }}
-        >
-          <Link
-            to="/tickets"
-            style={{ ...NAV_ITEM_STYLE, color: isActive('/tickets') ? 'var(--cyan)' : 'var(--ink-dim)' }}
+        <Tabbar labels icons className="!relative shrink-0" aria-label={t('nav.aria')}>
+          <TabbarLink
+            active={isActive('/tickets')}
+            onClick={() => navigate({ to: '/tickets' })}
+            icon={<List size={24} aria-hidden="true" />}
+            label={t('nav.tickets')}
             aria-current={isActive('/tickets') ? 'page' : undefined}
-          >
-            <List size={22} aria-hidden="true" />
-            <span style={NAV_LABEL_STYLE}>{t('nav.tickets')}</span>
-          </Link>
+          />
           {showCreate && (
-            <Link
-              to="/create-ticket"
+            <TabbarLink
+              active={isActive('/create-ticket')}
+              onClick={() => navigate({ to: '/create-ticket' })}
+              icon={<Plus size={24} aria-hidden="true" />}
+              label={t('nav.report')}
               aria-label={t('nav.report')}
               aria-current={isActive('/create-ticket') ? 'page' : undefined}
-              className="flex flex-col items-center -mt-3"
-              style={{ textDecoration: 'none' }}
-            >
-              <div
-                style={{
-                  width: 48, height: 48, borderRadius: '50%',
-                  background: 'var(--cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  boxShadow: '0 0 20px var(--cyan-glow)',
-                }}
-              >
-                <Plus size={24} style={{ color: 'var(--bg-deep)' }} aria-hidden="true" />
-              </div>
-            </Link>
+            />
           )}
-          <Link
-            to="/attendance"
-            style={{ ...NAV_ITEM_STYLE, color: isActive('/attendance') ? 'var(--cyan)' : 'var(--ink-dim)' }}
+          <TabbarLink
+            active={isActive('/attendance')}
+            onClick={() => navigate({ to: '/attendance' })}
+            icon={<Clock size={24} aria-hidden="true" />}
+            label={t('nav.attendance')}
             aria-current={isActive('/attendance') ? 'page' : undefined}
-          >
-            <Clock size={22} aria-hidden="true" />
-            <span style={NAV_LABEL_STYLE}>{t('nav.attendance')}</span>
-          </Link>
-        </nav>
+          />
+        </Tabbar>
       )}
     </div>
   );
