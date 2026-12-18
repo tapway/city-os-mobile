@@ -16,7 +16,8 @@ import { canCreateTickets } from '../lib/permissions';
 import { EditNameSheet } from './edit-name';
 
 /** Sign out is owned by the root layout (it knows the pending-update count). */
-export const SignOutContext = createContext<() => void>(() => undefined);
+type SignOut = { (everywhere?: boolean): Promise<void> };
+export const SignOutContext = createContext<SignOut>(async () => undefined);
 
 function AttendanceCard() {
   const { t, tm, lang } = useLang();
@@ -153,6 +154,12 @@ export function ProfilePage() {
   const signOut = useContext(SignOutContext);
   const [user, setUser] = useState(getSessionUser);
   const [editingName, setEditingName] = useState(false);
+  const [everywhereError, setEverywhereError] = useState(false);
+  const signOutAll = async () => {
+    if (!window.confirm(t('profile.signOutAllConfirm'))) return;
+    setEverywhereError(false);
+    await signOut(true).catch(() => setEverywhereError(true));
+  };
   const [dark, setDark] = useState(() => getTheme() === 'dark');
   const lockId = lockUser(user);
   const [lockOn, setLockOn] = useState(() => !!lockCredential(lockId));
@@ -230,7 +237,11 @@ export function ProfilePage() {
           after={<span className="max-w-[55vw] truncate">{user?.name || '—'}</span>}
           onClick={() => setEditingName(true)}
         />
+        <ListButton onClick={() => void signOutAll()} colors={{ textIos: 'text-[var(--danger)]', bgIos: 'active:bg-red-500/15' }}>
+          {t('profile.signOutAll')}
+        </ListButton>
       </List>
+      {everywhereError && <p role="alert" className="mx-4 text-sm" style={{ color: 'var(--danger)' }}>{t('profile.signOutAllFailed')}</p>}
       <EditNameSheet opened={editingName} onClose={() => setEditingName(false)} onSaved={(u) => u && setUser({ ...u })} />
 
       <AttendanceCard />
@@ -324,7 +335,7 @@ export function ProfilePage() {
 
       <List strong inset>
         <ListButton
-          onClick={signOut}
+          onClick={() => void signOut()}
           colors={{ textIos: 'text-[var(--danger)]', bgIos: 'active:bg-red-500/15' }}
         >
           {t('app.signOut')}

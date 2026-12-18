@@ -118,3 +118,36 @@ def test_single_string_account_audience_is_accepted():
     respx.get(account_url()).mock(return_value=httpx.Response(200, json=KC_ACCOUNT))
     headers = {"Authorization": f"Bearer {token({'aud': 'account'})}"}
     assert TestClient(app).get("/auth/account/name", headers=headers).status_code == 200
+
+
+SIGN_OUT = "/auth/account/sign-out-everywhere"
+
+
+@respx.mock
+def test_sign_out_everywhere_ends_every_session_and_clears_cookies():
+    route = respx.delete(f"{account_url()}/sessions").mock(return_value=httpx.Response(204))
+    client = TestClient(app)
+    client.cookies.set("refresh_token", "rt")
+    client.cookies.set("session_user", json.dumps({"sub": "u1", "username": "aina", "name": "A", "roles": []}))
+    res = client.post(SIGN_OUT, headers=AUTH)
+    assert res.status_code == 200
+    # current=true: this phone's session too, not only the others.
+    assert route.calls.last.request.url.params["current"] == "true"
+    assert route.calls.last.request.headers["Authorization"] == f"Bearer {USER_TOKEN}"
+    cleared = " ".join(res.headers.get_list("set-cookie"))
+    assert 'refresh_token=""' in cleared and 'session_user=""' in cleared and "Max-Age=0" in cleared
+
+
+def test_sign_out_everywhere_needs_the_account_audience():
+    headers = {"Authorization": f"Bearer {token({'aud': 'city-help'})}"}
+    assert TestClient(app).post(SIGN_OUT, headers=headers).status_code == 403
+    assert TestClient(app).post(SIGN_OUT).status_code == 401
+
+
+@respx.mock
+def test_sign_out_everywhere_keeps_the_session_when_keycloak_refuses():
+    respx.delete(f"{account_url()}/sessions").mock(return_value=httpx.Response(403))
+    client = TestClient(app)
+    client.cookies.set("refresh_token", "rt")
+    assert client.post(SIGN_OUT, headers=AUTH).status_code == 403
+    assert client.cookies.get("refresh_token") == "rt"

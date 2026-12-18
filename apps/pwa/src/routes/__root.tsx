@@ -4,6 +4,7 @@ import { Tabbar, TabbarLink } from 'konsta/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { List, Bell, User, Plus, RefreshCw } from 'lucide-react';
 import { logout, getSessionUser } from '../lib/auth';
+import { signOutEverywhere } from '../lib/account-api';
 import { canCreateTickets } from '../lib/permissions';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useOfflineSync } from '../hooks/useOfflineSync';
@@ -34,10 +35,13 @@ export function RootLayout() {
   usePushLifecycle();
   const { unread } = useUnreadAlerts(location.pathname !== '/login');
 
-  const signOut = async () => {
+  const signOut = async (everywhere = false) => {
     // Pending updates stay on the device, held until their author signs in again.
     const warning = logoutWarning(pending);
     if (warning && !window.confirm(tm(warning))) return;
+    // Ends the other devices' sessions first: if Keycloak refuses, this phone stays signed in
+    // and the caller shows why. The access token still works for the alerts call below.
+    if (everywhere) await signOutEverywhere();
     // A shared handset must stop receiving the departing officer's alerts before
     // the session is cleared (the unsubscribe call needs the access token).
     await Promise.race([
@@ -84,7 +88,7 @@ export function RootLayout() {
           setUnlocked(true);
           rerender((n) => n + 1);
         }}
-        onSignOut={signOut}
+        onSignOut={() => void signOut()}
       />
     )}
     {/* Hidden, not unmounted, so pull to refresh keeps its element. */}

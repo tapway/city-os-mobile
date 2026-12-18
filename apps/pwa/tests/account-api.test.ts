@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getName, nameProblem, saveName } from '../src/lib/account-api';
+import { getName, nameProblem, saveName, signOutEverywhere } from '../src/lib/account-api';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -25,6 +25,26 @@ describe('account API client', () => {
     expect(url).toBe('/auth/account/name');
     expect(init.method).toBe('PUT');
     expect(JSON.parse(init.body)).toEqual({ firstName: 'Aina', lastName: 'New' });
+  });
+});
+
+describe('signOutEverywhere', () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('posts to the BFF and fails loudly when Keycloak refuses', async () => {
+    fetchMock.mockResolvedValueOnce(json({ status: 'logged_out' }));
+    await signOutEverywhere();
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('/auth/account/sign-out-everywhere');
+    expect(init.method).toBe('POST');
+
+    fetchMock.mockResolvedValueOnce(json({ detail: 'no' }, 403));
+    await expect(signOutEverywhere()).rejects.toMatchObject({ status: 403 });
   });
 });
 

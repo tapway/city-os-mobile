@@ -12,7 +12,7 @@ import logging
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from .auth import SESSION_USER_COOKIE
+from .auth import SESSION_USER_COOKIE, signed_out_response
 from .proxy import get_http_client
 from .settings import settings
 
@@ -45,10 +45,10 @@ def _bearer(request: Request) -> dict:
     return {"Authorization": auth, "Accept": "application/json"}
 
 
-async def _keycloak(method: str, headers: dict, body: dict | None = None) -> httpx.Response:
+async def _keycloak(method: str, headers: dict, body: dict | None = None, path: str = "", params: dict | None = None) -> httpx.Response:
     try:
         resp = await get_http_client().request(
-            method, f"{settings.keycloak_url}/account", headers=headers, json=body,
+            method, f"{settings.keycloak_url}/account{path}", headers=headers, json=body, params=params,
             timeout=settings.proxy_timeout_seconds,
         )
     except httpx.HTTPError as exc:
@@ -116,3 +116,12 @@ async def update_name(request: Request):
             path="/",
         )
     return response
+
+
+@router.post("/sign-out-everywhere")
+async def sign_out_everywhere(request: Request):
+    """End every session of this user, this phone's included (`current=true`), then clear this
+    phone's cookies. Other devices fail their next token refresh and go to the sign-in screen;
+    an access token they already hold works until it expires (minutes)."""
+    await _keycloak("DELETE", _bearer(request), path="/sessions", params={"current": "true"})
+    return signed_out_response()

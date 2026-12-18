@@ -25,3 +25,6 @@ export const saveName = ({ firstName, lastName }: Name) =>
     method: 'PUT',
     body: JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim() }),
   });
+
+/** End every session of this user, this phone's included. The caller then signs out locally. */
+export const signOutEverywhere = () => apiJson('/auth/account/sign-out-everywhere', { method: 'POST' });
