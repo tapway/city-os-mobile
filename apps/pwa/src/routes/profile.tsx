@@ -13,6 +13,7 @@ import { formatTime } from '../i18n/format';
 import { MsgError, msgOf, type Msg, type MessageKey } from '../i18n';
 import { appInfo } from '../lib/app-info';
 import { canCreateTickets } from '../lib/permissions';
+import { EditNameSheet } from './edit-name';
 
 /** Sign out is owned by the root layout (it knows the pending-update count). */
 export const SignOutContext = createContext<() => void>(() => undefined);
@@ -150,7 +151,8 @@ export function ProfilePage() {
   const { t, lang, setLang } = useLang();
   const navigate = useNavigate();
   const signOut = useContext(SignOutContext);
-  const user = getSessionUser();
+  const [user, setUser] = useState(getSessionUser);
+  const [editingName, setEditingName] = useState(false);
   const [dark, setDark] = useState(() => getTheme() === 'dark');
   const lockId = lockUser(user);
   const [lockOn, setLockOn] = useState(() => !!lockCredential(lockId));
@@ -218,6 +220,18 @@ export function ProfilePage() {
           {!!roles && <div className="text-sm" style={{ color: 'var(--ink-dim)' }}>{roles}</div>}
         </div>
       </Block>
+
+      <BlockTitle>{t('profile.account')}</BlockTitle>
+      <List strong inset>
+        <ListItem
+          link
+          innerClassName="!min-h-11"
+          title={t('profile.fullName')}
+          after={<span className="max-w-[55vw] truncate">{user?.name || '—'}</span>}
+          onClick={() => setEditingName(true)}
+        />
+      </List>
+      <EditNameSheet opened={editingName} onClose={() => setEditingName(false)} onSaved={(u) => u && setUser({ ...u })} />
 
       <AttendanceCard />
 
