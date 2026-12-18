@@ -42,7 +42,7 @@ export const en = {
   'lock.failed': 'Not unlocked. Try again, or sign out.',
   'nav.aria': 'Main navigation',
   'nav.tickets': 'Work',
-  'nav.report': 'Report an incident',
+  'nav.report': 'Report',
 
   // Offline banner
   'offline.syncing': 'Syncing {pending} queued update(s)…',

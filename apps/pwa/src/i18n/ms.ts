@@ -42,7 +42,7 @@ export const ms: Record<MessageKey, string> = {
   'lock.failed': 'Tidak dibuka. Cuba lagi, atau log keluar.',
   'nav.aria': 'Navigasi utama',
   'nav.tickets': 'Kerja',
-  'nav.report': 'Lapor insiden',
+  'nav.report': 'Lapor',
 
   'offline.syncing': 'Menyegerakkan {pending} kemas kini dalam baris gilir…',
   'offline.dropped': '{n} kemas kini luar talian ditolak oleh pelayan — tiket telah berubah. Sila semak tiket tersebut.',

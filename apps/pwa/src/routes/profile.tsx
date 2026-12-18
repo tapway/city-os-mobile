@@ -133,11 +133,14 @@ function AttendanceCard() {
   );
 }
 
-/** Keycloak role ids in plain words; built-in realm roles are not shown. */
+/**
+ * Job roles in plain words. Permissions (`help:tickets:read`, anything with a
+ * colon) and built-in realm roles are not shown: officers on DBKL carry 20 of them.
+ */
 function roleNames(roles: string[] = []): string {
   return roles
-    .filter((r) => !/^(offline_access|uma_authorization|default-roles-)/.test(r))
-    .map((r) => r.replace(/^help:/, '').replace(/[:_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
+    .filter((r) => !r.includes(':') && !/^(offline_access|uma_authorization|default-roles-)/.test(r))
+    .map((r) => r.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
     .join(', ');
 }
 
