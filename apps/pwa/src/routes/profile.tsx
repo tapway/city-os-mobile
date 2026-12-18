@@ -237,11 +237,7 @@ export function ProfilePage() {
           after={<span className="max-w-[55vw] truncate">{user?.name || '—'}</span>}
           onClick={() => setEditingName(true)}
         />
-        <ListButton onClick={() => void signOutAll()} colors={{ textIos: 'text-[var(--danger)]', bgIos: 'active:bg-red-500/15' }}>
-          {t('profile.signOutAll')}
-        </ListButton>
       </List>
-      {everywhereError && <p role="alert" className="mx-4 text-sm" style={{ color: 'var(--danger)' }}>{t('profile.signOutAllFailed')}</p>}
       <EditNameSheet opened={editingName} onClose={() => setEditingName(false)} onSaved={(u) => u && setUser({ ...u })} />
 
       <AttendanceCard />
@@ -340,7 +336,11 @@ export function ProfilePage() {
         >
           {t('app.signOut')}
         </ListButton>
+        <ListButton onClick={() => void signOutAll()} colors={{ textIos: 'text-[var(--danger)]', bgIos: 'active:bg-red-500/15' }}>
+          {t('profile.signOutAll')}
+        </ListButton>
       </List>
+      {everywhereError && <p role="alert" className="mx-4 text-sm" style={{ color: 'var(--danger)' }}>{t('profile.signOutAllFailed')}</p>}
     </div>
   );
 }
