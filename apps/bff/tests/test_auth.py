@@ -5,6 +5,9 @@ Covers the two defects fixed in this change:
     and never an origin outside the configured allow list
   * the token response body must be serialised as JSON, not interpolated
 """
+import base64
+import json as _json
+
 import respx
 import httpx
 from fastapi.testclient import TestClient
@@ -305,8 +308,6 @@ def test_callback_remembers_the_identity_for_me(monkeypatch):
 
 
 def _jwt_of(payload: dict) -> str:
-    import base64, json as _json
-
     seg = base64.urlsafe_b64encode(_json.dumps(payload).encode()).decode().rstrip("=")
     return f"header.{seg}.sig"
 

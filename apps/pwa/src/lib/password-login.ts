@@ -103,7 +103,7 @@ export function createPasswordLoginController({ submit, onSuccess }: ControllerD
         listeners.delete(listener);
       };
     },
-    async submit(username: string, password: string, code = ''): Promise<void> {
+    async submit(username: string, password: string, code?: string): Promise<void> {
       if (state.busy) return;
       if (!username.trim() || !password.trim()) {
         set({ busy: false, error: LOGIN_ERROR_KEYS[422] });
@@ -112,7 +112,7 @@ export function createPasswordLoginController({ submit, onSuccess }: ControllerD
       set({ busy: true, error: null });
       let result: LoginResult;
       try {
-        result = await (code ? submit(username.trim(), password, code) : submit(username.trim(), password));
+        result = await submit(username.trim(), password, code);
       } catch {
         result = { ok: false, messageKey: 'login.error.generic' };
       }
