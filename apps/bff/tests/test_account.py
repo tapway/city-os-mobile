@@ -2,6 +2,7 @@
 
 The BFF forwards the user's own Bearer token; no admin credential is involved.
 """
+import base64
 import json
 
 import httpx
@@ -11,7 +12,13 @@ from fastapi.testclient import TestClient
 from src.main import app
 from src.settings import settings
 
-AUTH = {"Authorization": "Bearer user-token"}
+def token(claims: dict) -> str:
+    body = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+    return f"e30.{body}.sig"
+
+
+USER_TOKEN = token({"aud": ["city-help", "account"], "sub": "u1"})
+AUTH = {"Authorization": f"Bearer {USER_TOKEN}"}
 
 
 def account_url() -> str:
@@ -40,7 +47,7 @@ def test_get_name_returns_only_the_name_fields():
     res = TestClient(app).get("/auth/account/name", headers=AUTH)
     assert res.status_code == 200
     assert res.json() == {"firstName": "Aina", "lastName": "Old"}
-    assert route.calls.last.request.headers["Authorization"] == "Bearer user-token"
+    assert route.calls.last.request.headers["Authorization"] == f"Bearer {USER_TOKEN}"
 
 
 @respx.mock
@@ -54,7 +61,7 @@ def test_update_keeps_the_rest_of_the_account_and_trims():
     assert res.json() == {"firstName": "Aina", "lastName": "New"}
     sent = json.loads(post.calls.last.request.content)
     assert sent == {**KC_ACCOUNT, "firstName": "Aina", "lastName": "New"}
-    assert post.calls.last.request.headers["Authorization"] == "Bearer user-token"
+    assert post.calls.last.request.headers["Authorization"] == f"Bearer {USER_TOKEN}"
     # /auth/me shows the new name straight away, before the next token refresh.
     assert client.get("/auth/me").json()["name"] == "Aina New"
 
@@ -92,3 +99,22 @@ def test_expired_token_gives_401_so_the_app_refreshes():
 def test_keycloak_down_gives_503():
     respx.get(account_url()).mock(side_effect=httpx.ConnectError("down"))
     assert TestClient(app).get("/auth/account/name", headers=AUTH).status_code == 503
+
+
+def test_token_without_the_account_audience_is_refused_before_keycloak():
+    """Keycloak answers 401 for it, which the app would show as an expired session."""
+    with respx.mock(assert_all_called=False) as router:  # own router: a tripwire, not a requirement
+        called = router.route(url__startswith=account_url()).mock(return_value=httpx.Response(401))
+        client = TestClient(app)
+        for aud in ("city-help", ["city-help"], None):
+            headers = {"Authorization": f"Bearer {token({'aud': aud, 'sub': 'u1'})}"}
+            assert client.get("/auth/account/name", headers=headers).status_code == 403
+            assert client.put("/auth/account/name", headers=headers, json={"firstName": "A", "lastName": "B"}).status_code == 403
+        assert not called.called
+
+
+@respx.mock
+def test_single_string_account_audience_is_accepted():
+    respx.get(account_url()).mock(return_value=httpx.Response(200, json=KC_ACCOUNT))
+    headers = {"Authorization": f"Bearer {token({'aud': 'account'})}"}
+    assert TestClient(app).get("/auth/account/name", headers=headers).status_code == 200

@@ -5,6 +5,7 @@ the user's own Bearer token to `{realm}/account`. No admin credential is used:
 Keycloak only lets the token's owner change their own account, and only when
 the token carries the account client's `manage-account` role.
 """
+import base64
 import json
 import logging
 
@@ -22,10 +23,25 @@ router = APIRouter()
 MAX_NAME_LENGTH = 100
 
 
+def _audience(token: str) -> list:
+    """The token's `aud`, read without verifying: Keycloak verifies it next."""
+    try:
+        payload = token.split(".")[1]
+        aud = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))).get("aud")
+    except Exception:
+        return []
+    return aud if isinstance(aud, list) else [aud]
+
+
 def _bearer(request: Request) -> dict:
     auth = request.headers.get("Authorization", "")
     if not auth.startswith("Bearer "):
         raise HTTPException(401, "Missing Bearer token — please log in")
+    # Keycloak answers 401 for a token without the `account` audience, which the
+    # app would take for an expired session. The realm adds it only once the
+    # mobile client may use the account roles (city-guard#99).
+    if "account" not in _audience(auth.removeprefix("Bearer ")):
+        raise HTTPException(403, "Your account may not be changed from the app")
     return {"Authorization": auth, "Accept": "application/json"}
 
 
