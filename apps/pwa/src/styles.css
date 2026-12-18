@@ -148,36 +148,18 @@ html.dark body::before {
   background: var(--bg-deep);
 }
 
-/* Top bar: one line from 360px up. The title gives way (ellipsis) before any
-   control wraps; the controls keep a 44px touch target. Below 440px Sign out is
+/* Top bar (Konsta Navbar). The title gives way (ellipsis) before any control
+   wraps; the controls keep a 44px touch target. Below 440px Sign out is
    icon-only (its text stays in the accessibility tree via aria-label + clip). */
-.topbar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  background: var(--glass);
-  border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(24px);
-}
 .topbar-title {
-  flex: 1 1 auto;
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-label);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-.topbar > * {
-  flex-shrink: 0;
-}
-.topbar > .topbar-title {
-  flex-shrink: 1;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .topbar-btn {
   position: relative;
@@ -191,13 +173,11 @@ html.dark body::before {
   white-space: nowrap;
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 2px;
+  border-radius: 12px;
   color: var(--ink-dim);
   cursor: pointer;
-  font-family: var(--font-label);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 600;
 }
 @media (max-width: 439px) {
   .signout-label {
@@ -212,11 +192,6 @@ html.dark body::before {
   }
   .topbar-signout {
     padding: 0;
-  }
-}
-@media (min-width: 440px) {
-  .topbar {
-    padding: 6px 16px;
   }
 }
 
@@ -305,7 +280,7 @@ html.dark body::before {
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-bottom: 8px;
+  padding: 0 16px 8px;
   margin-bottom: 4px;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);

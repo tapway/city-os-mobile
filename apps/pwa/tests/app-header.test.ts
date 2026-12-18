@@ -12,6 +12,7 @@ import { ms } from '../src/i18n/ms';
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(resolve(here, '../src/styles.css'), 'utf8');
 const toggleSrc = readFileSync(resolve(here, '../src/i18n/LanguageToggle.tsx'), 'utf8');
+const headerSrc = readFileSync(resolve(here, '../src/routes/app-header.tsx'), 'utf8');
 const rootSrc = readFileSync(resolve(here, '../src/routes/__root.tsx'), 'utf8');
 
 /** The declarations of the first rule for `selector` (outside any @media block). */
@@ -61,9 +62,8 @@ describe('AppHeader markup', () => {
 });
 
 describe('header stays on one line (360px and up)', () => {
-  it('the bar never wraps and the title shrinks to an ellipsis instead of wrapping', () => {
-    expect(rule('.topbar')).toMatch(/display:\s*flex/);
-    expect(rule('.topbar')).toMatch(/flex-wrap:\s*nowrap/);
+  it('the Konsta navbar is used and the title shrinks to an ellipsis instead of wrapping', () => {
+    expect(headerSrc).toMatch(/<Navbar\b/);
     const title = rule('.topbar-title');
     expect(title).toMatch(/min-width:\s*0/);
     expect(title).toMatch(/white-space:\s*nowrap/);
