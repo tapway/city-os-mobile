@@ -132,6 +132,14 @@ function AttendanceCard() {
   );
 }
 
+/** Keycloak role ids in plain words; built-in realm roles are not shown. */
+function roleNames(roles: string[] = []): string {
+  return roles
+    .filter((r) => !/^(offline_access|uma_authorization|default-roles-)/.test(r))
+    .map((r) => r.replace(/^help:/, '').replace(/[:_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
+    .join(', ');
+}
+
 export function ProfilePage() {
   const { t, lang, setLang } = useLang();
   const navigate = useNavigate();
@@ -145,11 +153,23 @@ export function ProfilePage() {
     }
   }, [navigate]);
 
+  const name = user?.name || user?.username || t('profile.title');
+  const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const roles = roleNames(user?.roles);
+
   return (
     <div className="pb-4">
-      <Block className="!mb-2">
-        <h1 className="m-0 text-3xl font-bold leading-tight">{user?.name || user?.username || t('profile.title')}</h1>
-        {!!user?.roles.length && <div className="text-sm opacity-60">{user.roles.join(', ')}</div>}
+      <Block strong inset className="flex items-center gap-4">
+        <div
+          aria-hidden="true"
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-bold text-white"
+        >
+          {initials}
+        </div>
+        <div className="min-w-0">
+          <h1 className="m-0 truncate text-2xl font-bold leading-tight">{name}</h1>
+          {!!roles && <div className="text-sm" style={{ color: 'var(--ink-dim)' }}>{roles}</div>}
+        </div>
       </Block>
 
       <AttendanceCard />
@@ -186,8 +206,18 @@ export function ProfilePage() {
         />
       </List>
 
+      <BlockTitle>{t('profile.about')}</BlockTitle>
+      <List strong inset>
+        <ListItem innerClassName="!min-h-11" title={t('profile.version')} after={__APP_VERSION__} />
+      </List>
+
       <Block>
-        <Button rounded large tonal onClick={signOut} className="!h-11">
+        <Button
+          rounded
+          large
+          onClick={signOut}
+          className="!h-11 !bg-[var(--danger)] !text-white dark:!text-[var(--bg-deep)]"
+        >
           {t('app.signOut')}
         </Button>
       </Block>

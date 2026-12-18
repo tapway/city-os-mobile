@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { readFileSync } from 'node:fs';
 import { apiProxy, pwaOptions } from './vite.shared';
 
 /**
@@ -24,6 +25,9 @@ const allowedHosts = [
 ];
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync('./package.json', 'utf8')).version),
+  },
   plugins: [
     react(),
     tailwindcss(),
