@@ -15,6 +15,8 @@ from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request
 
+from .settings import settings
+
 # bucket -> client key -> timestamps inside the current window
 _HITS: dict[str, deque[float]] = defaultdict(deque)
 
@@ -26,16 +28,19 @@ _MAX_KEYS = 10_000
 def _client_key(request: Request, bucket: str) -> str:
     """Identify the caller.
 
-    `X-Forwarded-For` is honoured because the app is normally reached through a
-    proxy; the socket peer is the fallback.
+    Each trusted proxy appends the address it saw to `X-Forwarded-For`, after
+    whatever the client itself sent. So the caller is counted from the right:
+    with N appending proxies in front it is the Nth entry from the end. Entries
+    further left are client-supplied and are never trusted. With no proxy, or a
+    header shorter than expected, the socket address is used.
     """
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        ip = forwarded.split(",")[0].strip()
+    hops = settings.trusted_proxy_hops
+    entries = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    if hops > 0 and len(entries) >= hops:
+        ip = entries[-hops]
     else:
         ip = request.client.host if request.client else "unknown"
     return f"{bucket}:{ip}"
-
 
 def rate_limit(bucket: str, limit: int, window_seconds: int):
     """Build a dependency that allows `limit` requests per `window_seconds`."""
