@@ -46,6 +46,7 @@ export const en = {
   'login.cityGuard': 'Sign in with City Guard',
   'login.username': 'Username',
   'login.password': 'Password',
+  'login.code': 'One-Time Code (If Your Account Has One)',
   'login.submit': 'Sign in',
   'login.submitting': 'Signing in…',
   'login.error.401': 'Incorrect username or password. Check them and try again.',

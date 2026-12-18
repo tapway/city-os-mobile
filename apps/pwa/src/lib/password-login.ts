@@ -43,14 +43,18 @@ export async function fetchAuthMode(): Promise<AuthMode> {
 
 export type LoginResult = { ok: true } | { ok: false; messageKey: MessageKey };
 
-export async function submitPasswordLogin(username: string, password: string): Promise<LoginResult> {
+export async function submitPasswordLogin(
+  username: string,
+  password: string,
+  code = '',
+): Promise<LoginResult> {
   let resp: Response;
   try {
     resp = await fetch('/auth/password-login', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify(code.trim() ? { username, password, code } : { username, password }),
     });
   } catch {
     return { ok: false, messageKey: LOGIN_ERROR_KEYS[503] };
@@ -78,7 +82,7 @@ export interface LoginState {
 }
 
 interface ControllerDeps {
-  submit: (username: string, password: string) => Promise<LoginResult>;
+  submit: (username: string, password: string, code?: string) => Promise<LoginResult>;
   onSuccess: () => void;
 }
 
@@ -99,7 +103,7 @@ export function createPasswordLoginController({ submit, onSuccess }: ControllerD
         listeners.delete(listener);
       };
     },
-    async submit(username: string, password: string): Promise<void> {
+    async submit(username: string, password: string, code?: string): Promise<void> {
       if (state.busy) return;
       if (!username.trim() || !password.trim()) {
         set({ busy: false, error: LOGIN_ERROR_KEYS[422] });
@@ -108,7 +112,7 @@ export function createPasswordLoginController({ submit, onSuccess }: ControllerD
       set({ busy: true, error: null });
       let result: LoginResult;
       try {
-        result = await submit(username.trim(), password);
+        result = await submit(username.trim(), password, code);
       } catch {
         result = { ok: false, messageKey: 'login.error.generic' };
       }

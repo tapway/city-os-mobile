@@ -25,12 +25,16 @@ export function PasswordLoginFields({
   busy,
   error,
   onSubmit,
-}: LoginState & { onSubmit: (username: string, password: string) => void }) {
+}: LoginState & { onSubmit: (username: string, password: string, code: string) => void }) {
   const { t } = useLang();
   const handle = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    onSubmit(String(data.get('username') ?? ''), String(data.get('password') ?? ''));
+    onSubmit(
+      String(data.get('username') ?? ''),
+      String(data.get('password') ?? ''),
+      String(data.get('code') ?? ''),
+    );
   };
 
   return (
@@ -68,6 +72,20 @@ export function PasswordLoginFields({
           style={fieldStyle}
         />
       </div>
+      <div style={{ marginBottom: 14 }}>
+        <label htmlFor="login-code" className="hud-label" style={labelStyle}>
+          {t('login.code')}
+        </label>
+        <input
+          id="login-code"
+          name="code"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          disabled={busy}
+          style={fieldStyle}
+        />
+      </div>
       {error && (
         <p role="alert" style={{ color: 'var(--red, #ff6b6b)', fontSize: 12, lineHeight: 1.4, margin: '0 0 14px' }}>
           {t(error)}
@@ -95,5 +113,5 @@ export function PasswordLoginForm({ onSuccess }: { onSuccess: () => void }) {
     [],
   );
   const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
-  return <PasswordLoginFields {...state} onSubmit={(u, p) => void controller.submit(u, p)} />;
+  return <PasswordLoginFields {...state} onSubmit={(u, p, c) => void controller.submit(u, p, c)} />;
 }
