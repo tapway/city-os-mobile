@@ -115,7 +115,12 @@ export function TicketsPage() {
       </List>
 
       {/* Status filters */}
-      <Segmented strong rounded role="group" aria-label={t('tickets.filterAria')} className="!mx-4 !my-3 !w-auto">
+      <Segmented
+        strong
+        rounded
+        // Konsta's dark default is a grey track with a white pill; use the HUD card and cyan instead.
+        colors={{ strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary' }}
+        role="group" aria-label={t('tickets.filterAria')} className="!mx-4 !my-3 !w-auto">
         {FILTERS.map((f) => (
           <SegmentedButton
             key={f.id}

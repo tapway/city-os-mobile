@@ -11,8 +11,13 @@
   --font-sans: 'Barlow Condensed', system-ui, sans-serif;
   --font-ios: 'Barlow Condensed', system-ui, sans-serif;
 }
+:root {
+  color-scheme: light;
+}
+/* color-scheme makes the phone's own controls (keyboard, search box, scrollbars) follow the app. */
 .dark {
   --color-primary: #3de8ff;
+  color-scheme: dark;
 }
 .k-ios, .k-ios * {
   font-family: 'Barlow Condensed', system-ui, sans-serif;
