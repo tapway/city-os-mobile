@@ -230,9 +230,13 @@ include or need the alias.** It would only matter if a site switches to `pkce`.
   builds on different days can differ. The build prints the digest of each base image it used: keep that in the build log.
   To pin, pass digests (works for the script and for plain `docker build --build-arg`):
   `NODE_IMAGE=node:22-alpine@sha256:<digest> NGINX_IMAGE=nginxinc/nginx-unprivileged:1.27-alpine@sha256:<digest> PYTHON_IMAGE=python:3.11-slim@sha256:<digest> deploy/build-mobile.sh`.
-- **`X-Forwarded-For` must be overwritten by the host proxy, not appended to.** The BFF rate limiter keys on the first entry,
-  so a proxy that appends (`$proxy_add_x_forwarded_for`) lets a client pick its own bucket and dodge the login limit.
-  Use `proxy_set_header X-Forwarded-For $remote_addr;` (nginx); Caddy's default already replaces it.
+- **Tell the BFF how many proxies append to `X-Forwarded-For`** (`TRUSTED_PROXY_HOPS`, default 1). The rate limiter counts the
+  caller from the right-hand end of the header, so a client cannot pick its own bucket by sending a forged value. One host
+  proxy that overwrites or appends (nginx `$remote_addr` or `$proxy_add_x_forwarded_for`, Caddy's default) needs 1. Two
+  appending proxies in a row need 2. A proxy that only passes the header on, like the bundled nginx, does not count. Use 0
+  if nothing in front sets the header: the socket address is used. A request carrying a header the BFF cannot trust (0, or
+  fewer entries than `TRUSTED_PROXY_HOPS`) is counted in one shared bucket, because uvicorn rewrites the socket address
+  from that header.
 - **Network reach.** The bff must reach City Help, Keycloak and (optionally) MinIO; firewalls and DNS on the target are unknown.
 - **Time and persistence.** The stack keeps no state of its own (no volumes); the rate limiter is in memory and resets on restart.
 - **Python dependencies are not locked.** `apps/bff/pyproject.toml` lists `>=` ranges and there is no lock file, and the base
@@ -258,4 +262,4 @@ port is never published**; do not add a `ports:` entry to `bff`.
 - **Sign-in says the origin is not allowed (403) or the BFF log says "not in PWA_ORIGINS".** `PWA_ORIGINS` must equal the address in the
   browser bar, scheme and port included.
 - **`bff` stays `unhealthy`.** `$C logs bff`; a missing required variable stops compose before start (`set KEYCLOAK_URL ...`).
-- **All rate-limited / one bucket.** The host proxy is not sending `X-Forwarded-For` (or all clients arrive from one proxy address).
+- **All rate-limited / one bucket.** The host proxy is not sending `X-Forwarded-For`, all clients arrive from one proxy address, or `TRUSTED_PROXY_HOPS` is higher than the number of proxies that append.
