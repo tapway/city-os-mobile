@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, MapPin, Camera, X } from 'lucide-react';
-import { Button } from '@city-os/ui';
+import { MapPin, Camera, X } from 'lucide-react';
+import { Block, BlockTitle, Button, List, ListInput, NavbarBackLink, Segmented, SegmentedButton } from 'konsta/react';
 import { createTicket, listIncidentTypes, uploadImage, type IncidentType } from '../lib/help-api';
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -106,91 +106,57 @@ export function CreateTicketPage() {
 
   const canSubmit = Boolean(title.trim()) && geo.isFresh && online;
 
+  const colors = { strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary' };
+
   return (
-    <div className="app-content" style={{ padding: '16px' }}>
-      <button
-        type="button"
-        onClick={() => navigate({ to: '/tickets' })}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12, background: 'none',
-          border: 'none', color: 'var(--cyan)', cursor: 'pointer', fontFamily: 'var(--font-label)',
-          fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em',
-        }}
-      >
-        <ArrowLeft size={16} /> {t('create.cancel')}
-      </button>
+    <div className="pb-4">
+      <Block className="!mb-0">
+        <NavbarBackLink component="button" type="button" text={t('create.cancel')} showText onClick={() => navigate({ to: '/tickets' })} />
+      </Block>
 
-      <h1 style={{ fontSize: 18, fontWeight: 600, color: 'var(--ink)', marginBottom: 16 }}>
-        {t('create.title')}
-      </h1>
+      <Block className="!mb-2">
+        <h1 className="m-0 text-3xl font-bold leading-tight">{t('create.title')}</h1>
+      </Block>
 
-      {/* GPS */}
-      <div className="glass-panel" style={{ padding: '14px', marginBottom: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-          <MapPin size={16} style={{ color: geo.isFresh ? 'var(--cyan)' : 'var(--ink-dim)' }} />
-          <span className="hud-label">{t('create.location')}</span>
+      <BlockTitle>{t('create.location')}</BlockTitle>
+      <Block strong inset>
+        <div className="mb-3 flex items-center gap-2 text-sm opacity-70">
+          <MapPin size={16} aria-hidden="true" className={geo.isFresh ? 'text-primary' : 'opacity-50'} />
+          <span>
+            {geo.fix
+              ? `${geo.fix.lat.toFixed(6)}, ${geo.fix.lng.toFixed(6)}${geo.accuracy ? ` (±${Math.round(geo.accuracy)} m)` : ''} · ${formatFixAge(geo.ageMs)}`
+              : t('create.noGps')}
+          </span>
         </div>
-        <p style={{ fontSize: 12, color: 'var(--ink-dim)', marginBottom: 8 }}>
-          {geo.fix
-            ? `${geo.fix.lat.toFixed(6)}, ${geo.fix.lng.toFixed(6)}${geo.accuracy ? ` (±${Math.round(geo.accuracy)} m)` : ''} · ${formatFixAge(geo.ageMs)}`
-            : t('create.noGps')}
-        </p>
-        <Button onClick={() => geo.getPosition()} variant="outline" size="md" disabled={geo.loading}>
+        <Button rounded tonal onClick={() => geo.getPosition()} disabled={geo.loading} className="!h-11">
           {geo.loading ? t('detail.gpsLocating') : t('detail.gpsGet')}
         </Button>
-        {geo.error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, marginTop: 6 }}>{tm(geo.error)}</p>}
-      </div>
+        {geo.error && <p role="alert" className="mt-2 text-sm" style={{ color: 'var(--danger)' }}>{tm(geo.error)}</p>}
+      </Block>
 
-      {/* Title */}
-      <div className="glass-panel" style={{ padding: '14px', marginBottom: 12 }}>
-        <label htmlFor="incident-title" className="hud-label" style={{ marginBottom: 6, display: 'block' }}>
-          {t('create.titleLabel')}
-        </label>
-        <input
-          id="incident-title"
+      <BlockTitle>{t('create.details')}</BlockTitle>
+      <List strong inset>
+        <ListInput
+          inputId="incident-title"
+          label={<label htmlFor="incident-title">{t('create.titleLabel')}</label>}
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setTitle(e.target.value)}
           placeholder={t('create.titlePlaceholder')}
-          style={{
-            width: '100%', background: 'var(--bg-deep)', border: '1px solid var(--border)',
-            borderRadius: 2, padding: '10px', color: 'var(--ink)', fontSize: 13,
-            fontFamily: 'var(--font-body)',
-          }}
         />
-      </div>
-
-      {/* Description */}
-      <div className="glass-panel" style={{ padding: '14px', marginBottom: 12 }}>
-        <label htmlFor="incident-description" className="hud-label" style={{ marginBottom: 6, display: 'block' }}>
-          {t('create.description')}
-        </label>
-        <textarea
-          id="incident-description"
+        <ListInput
+          type="textarea"
+          inputId="incident-description"
+          label={<label htmlFor="incident-description">{t('create.description')}</label>}
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
           placeholder={t('create.descriptionPlaceholder')}
-          style={{
-            width: '100%', background: 'var(--bg-deep)', border: '1px solid var(--border)',
-            borderRadius: 2, padding: '10px', color: 'var(--ink)', fontSize: 12,
-            fontFamily: 'var(--font-body)', resize: 'vertical', minHeight: 80,
-          }}
         />
-      </div>
-
-      {/* Incident type */}
-      <div className="glass-panel" style={{ padding: '14px', marginBottom: 12 }}>
-        <label htmlFor="incident-type" className="hud-label" style={{ marginBottom: 6, display: 'block' }}>
-          {t('create.type')}
-        </label>
-        <select
-          id="incident-type"
+        <ListInput
+          type="select"
+          inputId="incident-type"
+          label={<label htmlFor="incident-type">{t('create.type')}</label>}
           value={incidentTypeCode}
-          onChange={(e) => setIncidentTypeCode(e.target.value)}
-          style={{
-            width: '100%', background: 'var(--bg-deep)', border: '1px solid var(--border)',
-            borderRadius: 2, padding: '10px', color: 'var(--ink)', fontSize: 12,
-            fontFamily: 'var(--font-body)',
-          }}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) => setIncidentTypeCode(e.target.value)}
         >
           <option value="">{t('create.selectType')}</option>
           {Object.entries(groupedTypes).map(([group, types]) => (
@@ -200,116 +166,91 @@ export function CreateTicketPage() {
               ))}
             </optgroup>
           ))}
-        </select>
-        {typesError && (
-          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, marginTop: 6 }}>
-            {t('create.typesError', { message: (typesError as Error).message })}
-          </p>
-        )}
-      </div>
+        </ListInput>
+      </List>
+      {typesError && (
+        <p role="alert" className="mx-4 text-sm" style={{ color: 'var(--danger)' }}>
+          {t('create.typesError', { message: (typesError as Error).message })}
+        </p>
+      )}
 
-      {/* Urgency */}
-      <fieldset className="glass-panel" style={{ padding: '14px', marginBottom: 12, border: '1px solid var(--border)' }}>
-        <legend className="hud-label" style={{ padding: '0 4px' }}>{t('create.urgency')}</legend>
-        <div style={{ display: 'flex', gap: 6 }}>
-          {(['low', 'medium', 'high', 'critical'] as const).map((u) => (
-            <button
-              key={u}
-              type="button"
-              onClick={() => setUrgency(u)}
-              aria-pressed={urgency === u}
-              style={{
-                flex: 1, padding: '8px 4px', fontSize: 12, fontFamily: 'var(--font-label)',
-                textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer',
-                border: `1px solid ${urgency === u ? 'var(--cyan)' : 'var(--border)'}`,
-                background: urgency === u ? 'rgba(61,232,255,0.1)' : 'transparent',
-                color: urgency === u ? 'var(--cyan)' : 'var(--ink-dim)',
-                borderRadius: 2, transition: 'all 0.2s',
-              }}
-            >
-              {t(URGENCY_KEYS[u])}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <BlockTitle>{t('create.urgency')}</BlockTitle>
+      <Segmented strong rounded colors={colors} role="group" aria-label={t('create.urgency')} className="!mx-4 !my-3 !w-auto">
+        {(['low', 'medium', 'high', 'critical'] as const).map((u) => (
+          <SegmentedButton
+            key={u}
+            strong
+            rounded
+            active={urgency === u}
+            onClick={() => setUrgency(u)}
+            aria-pressed={urgency === u}
+            className="!min-h-11"
+          >
+            {t(URGENCY_KEYS[u])}
+          </SegmentedButton>
+        ))}
+      </Segmented>
 
-      {/* Photo */}
-      <div className="glass-panel" style={{ padding: '14px', marginBottom: 12 }}>
-        <span className="hud-label" style={{ marginBottom: 6, display: 'block' }}>{t('create.photo')}</span>
-        <Button onClick={handleCapture} variant="outline" size="md">
-          <Camera size={14} /> {t('create.capture')}
+      <BlockTitle>{t('create.photo')}</BlockTitle>
+      <Block strong inset>
+        <Button rounded tonal onClick={handleCapture} className="!h-11 gap-2">
+          <Camera size={16} aria-hidden="true" /> {t('create.capture')}
         </Button>
         {images.length > 0 && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+          <div className="mt-3 flex flex-wrap gap-3">
             {images.map((img, index) => (
-              <div key={img.preview} style={{ position: 'relative' }}>
+              <div key={img.preview} className="relative">
                 <img
                   src={img.preview}
                   alt={t('create.capturedAlt', { n: index + 1 })}
-                  style={{ width: 84, height: 84, objectFit: 'cover', borderRadius: 2, border: '1px solid var(--border)' }}
+                  className="h-[84px] w-[84px] rounded-xl object-cover"
                 />
                 <button
                   type="button"
                   onClick={() => removeImage(index)}
                   aria-label={t('detail.removePhoto', { n: index + 1 })}
-                  style={{
-                    position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: '50%',
-                    border: 'none', background: 'var(--danger)', color: '#fff', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0,
-                  }}
+                  className="absolute -right-3 -top-3 flex h-11 w-11 items-center justify-center bg-transparent p-0"
                 >
-                  <X size={12} />
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full text-white" style={{ background: 'var(--danger)' }}>
+                    <X size={14} aria-hidden="true" />
+                  </span>
                 </button>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </Block>
 
-      {/* Reporter */}
-      <div className="glass-panel" style={{ padding: '14px', marginBottom: 12 }}>
-        <span className="hud-label" style={{ marginBottom: 6, display: 'block' }}>{t('create.reporter')}</span>
-        <label htmlFor="reporter-name" className="sr-only">{t('create.reporterName')}</label>
-        <input
-          id="reporter-name"
+      <BlockTitle>{t('create.reporter')}</BlockTitle>
+      <List strong inset>
+        <ListInput
+          inputId="reporter-name"
+          label={<label htmlFor="reporter-name">{t('create.reporterName')}</label>}
           value={reporterName}
-          onChange={(e) => setReporterName(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setReporterName(e.target.value)}
           placeholder={t('create.reporterNamePh')}
-          style={{
-            width: '100%', background: 'var(--bg-deep)', border: '1px solid var(--border)',
-            borderRadius: 2, padding: '10px', color: 'var(--ink)', fontSize: 12,
-            fontFamily: 'var(--font-body)', marginBottom: 8,
-          }}
         />
-        <label htmlFor="reporter-contact" className="sr-only">{t('create.reporterPhone')}</label>
-        <input
-          id="reporter-contact"
+        <ListInput
+          type="tel"
+          inputId="reporter-contact"
+          label={<label htmlFor="reporter-contact">{t('create.reporterPhone')}</label>}
           value={reporterContact}
-          onChange={(e) => setReporterContact(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setReporterContact(e.target.value)}
           placeholder={t('create.reporterPhonePh')}
-          style={{
-            width: '100%', background: 'var(--bg-deep)', border: '1px solid var(--border)',
-            borderRadius: 2, padding: '10px', color: 'var(--ink)', fontSize: 12,
-            fontFamily: 'var(--font-body)',
-          }}
         />
-      </div>
+      </List>
 
       {error && (
-        <div className="glass-panel" style={{ padding: '10px', marginBottom: 12, borderColor: 'rgba(239,68,68,0.4)' }}>
-          <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>{tm(error)}</p>
-        </div>
+        <Block strong inset>
+          <p role="alert" className="text-sm" style={{ color: 'var(--danger)' }}>{tm(error)}</p>
+        </Block>
       )}
 
-      <Button
-        onClick={() => createMutation.mutate()}
-        disabled={!canSubmit || createMutation.isPending}
-        size="lg"
-        className="w-full"
-        style={{ width: '100%', marginBottom: 24 }}
-      >
-        {createMutation.isPending ? t('create.submitting') : t('create.submit')}
-      </Button>
+      <Block>
+        <Button rounded large onClick={() => createMutation.mutate()} disabled={!canSubmit || createMutation.isPending}>
+          {createMutation.isPending ? t('create.submitting') : t('create.submit')}
+        </Button>
+      </Block>
     </div>
   );
 }

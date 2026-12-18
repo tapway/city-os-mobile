@@ -98,9 +98,9 @@ describe('language persistence', () => {
 describe('t()', () => {
   it('translates using the current language', () => {
     setLang('en', () => fakeStorage());
-    expect(t('login.submit')).toBe('Sign in');
+    expect(t('login.submit')).toBe('Sign In');
     setLang('ms', () => fakeStorage());
-    expect(t('login.submit')).toBe('Log masuk');
+    expect(t('login.submit')).toBe('Log Masuk');
   });
 
   it('interpolates variables', () => {
@@ -115,11 +115,11 @@ describe('t()', () => {
 
 describe('status / state labels', () => {
   it('maps known status codes to BM', () => {
-    expect(statusLabel('IN_PROGRESS', 'ms')).toBe('Sedang diproses');
+    expect(statusLabel('IN_PROGRESS', 'ms')).toBe('Sedang Diproses');
     expect(statusLabel('RESOLVED', 'ms')).toBe('Diselesaikan');
     expect(statusLabel('CLOSED', 'ms')).toBe('Ditutup');
     expect(statusLabel('OPEN', 'en')).toBe('Open');
-    expect(statusLabel('IN_PROGRESS', 'en')).toBe('In progress');
+    expect(statusLabel('IN_PROGRESS', 'en')).toBe('In Progress');
   });
 
   it('maps workflow states to BM', () => {
@@ -152,7 +152,7 @@ describe('status / state labels', () => {
   });
 
   it('anyStateLabel resolves either a status or a workflow state', () => {
-    expect(anyStateLabel('IN_PROGRESS', 'ms')).toBe('Sedang diproses');
+    expect(anyStateLabel('IN_PROGRESS', 'ms')).toBe('Sedang Diproses');
     expect(anyStateLabel('awaiting_evidence', 'ms')).toBe('Menunggu bukti');
     expect(anyStateLabel('???', 'ms')).toBe('???');
     expect(actionLabel('need_support', 'ms')).toBe('Perlu Sokongan');
@@ -188,7 +188,7 @@ describe('messages stored as key + vars', () => {
 // side, so shared codes must read identically. Update this fixture, not the code, if City Help changes.
 describe('terminology matches City Help (ms)', () => {
   const STATUS = {
-    OPEN: 'Terbuka', VERIFIED: 'Disahkan', ASSIGNED: 'Ditugaskan', IN_PROGRESS: 'Sedang diproses',
+    OPEN: 'Terbuka', VERIFIED: 'Disahkan', ASSIGNED: 'Ditugaskan', IN_PROGRESS: 'Sedang Diproses',
     RESOLVED: 'Diselesaikan', CLOSED: 'Ditutup',
   };
   const STATE = {

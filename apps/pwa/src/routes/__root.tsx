@@ -109,7 +109,7 @@ export function RootLayout() {
             }}
           >
             <span style={{ flex: 1 }}>{tm(signInNotice)}</span>
-            <Link to="/login" style={{ color: 'var(--cyan)', fontFamily: 'var(--font-label)', textTransform: 'uppercase' }}>
+            <Link to="/login" style={{ color: 'var(--cyan)' }}>
               {t('offline.signInLink')}
             </Link>
           </div>
@@ -165,10 +165,7 @@ export function RootLayout() {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
               background: online ? 'rgba(61,232,255,0.08)' : 'rgba(239,68,68,0.12)',
               borderBottom: '1px solid var(--border)',
-              fontFamily: 'var(--font-label)',
-              fontSize: 12,
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
+              fontSize: 13,
               color: online ? 'var(--cyan)' : 'var(--danger)',
             }}
           >
@@ -187,8 +184,8 @@ export function RootLayout() {
                 disabled={syncing}
                 style={{
                   padding: '4px 10px', background: 'transparent', border: '1px solid var(--cyan)',
-                  borderRadius: 2, color: 'var(--cyan)', cursor: 'pointer', fontFamily: 'var(--font-label)',
-                  fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase',
+                  borderRadius: 999, color: 'var(--cyan)', cursor: 'pointer', minHeight: 44,
+                  fontSize: 13,
                 }}
               >
                 {t('offline.sendNow')}

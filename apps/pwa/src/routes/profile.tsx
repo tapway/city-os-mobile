@@ -109,7 +109,7 @@ function AttendanceCard() {
             large
             onClick={() => clockInMutation.mutate()}
             disabled={!geo.isFresh || clockInMutation.isPending}
-            className="gap-2"
+            className="gap-2 disabled:!bg-black/10 disabled:!text-[var(--ink-dim)] dark:disabled:!bg-white/20 dark:disabled:!text-white/80"
           >
             <Clock size={16} aria-hidden="true" />
             {clockInMutation.isPending ? t('att.clockingIn') : t('att.clockIn')}
@@ -122,7 +122,7 @@ function AttendanceCard() {
             tonal
             onClick={() => clockOutMutation.mutate()}
             disabled={!geo.isFresh || clockOutMutation.isPending}
-            className="gap-2"
+            className="gap-2 disabled:!bg-black/10 disabled:!text-[var(--ink-dim)] dark:disabled:!bg-white/20 dark:disabled:!text-white/80"
           >
             <Clock size={16} aria-hidden="true" />
             {clockOutMutation.isPending ? t('att.clockingOut') : t('att.clockOut')}
@@ -236,8 +236,15 @@ export function ProfilePage() {
         <ListItem
           label={lockAvailable}
           innerClassName="!min-h-11"
-          title={t('profile.appLock')}
-          text={lockAvailable ? t('profile.appLockHint') : t('profile.appLockNotAvailable')}
+          title={
+            <div className="font-normal">
+              <div>{t('profile.appLock')}</div>
+              <div className="whitespace-normal text-sm opacity-60">
+                {lockAvailable ? t('profile.appLockHint') : t('profile.appLockNotAvailable')}
+              </div>
+            </div>
+          }
+          titleWrapClassName="!block"
           after={
             lockAvailable && (
               <Toggle component="div" checked={lockOn} disabled={lockBusy} onChange={() => void toggleLock()} />
@@ -252,16 +259,16 @@ export function ProfilePage() {
         <ListItem innerClassName="!min-h-11" title={t('profile.version')} after={__APP_VERSION__} />
       </List>
 
-      <Block>
-        <Button
-          rounded
-          large
-          onClick={signOut}
-          className="!h-11 !bg-[var(--danger)] !text-white dark:!text-[var(--bg-deep)]"
-        >
-          {t('app.signOut')}
-        </Button>
-      </Block>
+      <List strong inset>
+        <ListItem
+          link
+          chevron={false}
+          linkComponent="button"
+          linkProps={{ type: 'button', onClick: signOut }}
+          innerClassName="!min-h-11 justify-center"
+          title={<span className="block w-full text-center font-normal" style={{ color: 'var(--danger)' }}>{t('app.signOut')}</span>}
+        />
+      </List>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Bell, CheckCheck } from 'lucide-react';
+import { Block, Button, List, ListItem } from 'konsta/react';
 import {
   listNotifications, markAllRead, markRead,
   type NotificationItem, type NotificationPage,
@@ -12,14 +13,6 @@ import { canEnable, pushState, PUSH_STATE_KEY, type PushEnv, type PushState } fr
 import { formatDateTime } from '../i18n/format';
 import { useLang } from '../i18n/react';
 import { useUnreadAlerts, notifyAlertsChanged } from '../hooks/useUnreadAlerts';
-
-const CARD = {
-  background: 'var(--glass)',
-  border: '1px solid var(--border)',
-  borderRadius: 12,
-  padding: '12px 14px',
-  marginBottom: 10,
-} as const;
 
 const isIos = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -130,98 +123,90 @@ export function NotificationsPage() {
   const unread = page?.unread_count ?? 0;
   const stateLabel = useMemo(() => (state ? t(PUSH_STATE_KEY[state]) : ''), [state, t]);
 
-  return (
-    <div style={{ padding: 16 }} data-testid="notifications-page">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <h1 style={{ fontFamily: 'var(--font-label)', fontSize: 14, letterSpacing: '0.12em', textTransform: 'uppercase', margin: 0 }}>
-          {t('alerts.title')}
-          {unread > 0 && (
-            <span data-testid="alerts-unread" style={{ marginLeft: 8, color: 'var(--cyan)', fontSize: 12 }}>
-              {t('alerts.unreadCount', { n: unread })}
-            </span>
-          )}
-        </h1>
-        {unread > 0 && (
-          <button
-            type="button"
-            data-testid="alerts-mark-all"
-            onClick={() => void readAll()}
-            style={{ display: 'flex', gap: 6, alignItems: 'center', background: 'transparent', border: 0, color: 'var(--cyan)', fontFamily: 'var(--font-label)', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em' }}
-          >
-            <CheckCheck size={15} aria-hidden="true" />
-            {t('alerts.markAll')}
-          </button>
-        )}
-      </div>
-
-      {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</p>}
-      {loading && !page && <p style={{ color: 'var(--ink-dim)', fontSize: 13 }}>{t('tickets.loading')}</p>}
-      {page && page.items.length === 0 && <p style={{ color: 'var(--ink-dim)', fontSize: 13 }}>{t('alerts.empty')}</p>}
-
-      {page?.items.map((item) => {
-        const langTitle = lang === 'ms' ? (item.title_bm || item.title_en) : (item.title_en || item.title_bm);
-        const langBody = lang === 'ms' ? (item.body_bm || item.body_en) : (item.body_en || item.body_bm);
-        const inner = (
-          <>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              {!item.read_at && <span aria-hidden="true" data-testid="notification-unread-dot" style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--cyan)' }} />}
-              <strong style={{ fontSize: 13, color: 'var(--ink)' }}>{langTitle || item.kind}</strong>
-              <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--ink-dim)' }}>{formatDateTime(item.created_at, lang)}</span>
-            </div>
-            {langBody && <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--ink-dim)' }}>{langBody}</p>}
-          </>
-        );
-        const testId = item.read_at ? 'notification-item' : 'notification-item-unread';
-        return item.ticket_uid ? (
-          <Link
-            key={item.id}
-            to="/tickets/$id"
-            params={{ id: item.ticket_uid }}
-            data-testid={testId}
-            aria-label={t('alerts.openTicket', { uid: item.ticket_uid })}
-            onClick={() => void open(item)}
-            style={{ ...CARD, display: 'block', textDecoration: 'none' }}
-          >
-            {inner}
-          </Link>
-        ) : (
-          <button
-            key={item.id}
-            type="button"
-            data-testid={testId}
-            onClick={() => void open(item)}
-            style={{ ...CARD, display: 'block', width: '100%', textAlign: 'left', color: 'inherit' }}
-          >
-            {inner}
-          </button>
-        );
-      })}
-
-      <section style={{ ...CARD, marginTop: 18 }} aria-labelledby="device-alerts-title">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Bell size={16} aria-hidden="true" style={{ color: 'var(--cyan)' }} />
-          <strong id="device-alerts-title" style={{ fontSize: 13 }}>{t('alerts.deviceTitle')}</strong>
+  const row = (item: NotificationItem) => {
+    const langTitle = lang === 'ms' ? (item.title_bm || item.title_en) : (item.title_en || item.title_bm);
+    const langBody = lang === 'ms' ? (item.body_bm || item.body_en) : (item.body_en || item.body_bm);
+    const testId = item.read_at ? 'notification-item' : 'notification-item-unread';
+    const title = (
+      <div className="whitespace-normal font-normal">
+        <div className="flex items-center gap-2">
+          {!item.read_at && <span aria-hidden="true" data-testid="notification-unread-dot" className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />}
+          <span className="font-semibold">{langTitle || item.kind}</span>
         </div>
-        <p style={{ fontSize: 12, color: 'var(--ink-dim)', margin: '6px 0 10px' }}>{t('alerts.deviceHint')}</p>
-        <p data-testid="alerts-state" style={{ fontSize: 12, margin: '0 0 10px' }}>{stateLabel}</p>
+        {langBody && <div className="mt-1 text-[15px] opacity-70">{langBody}</div>}
+        <div className="mt-1 text-sm opacity-50">{formatDateTime(item.created_at, lang)}</div>
+      </div>
+    );
+    return (
+      <ListItem
+        key={item.id}
+        link
+        chevron={false}
+        innerClassName="!py-3"
+        titleWrapClassName="!block"
+        title={title}
+        {...(item.ticket_uid
+          ? {
+              linkComponent: Link,
+              linkProps: {
+                to: '/tickets/$id',
+                params: { id: item.ticket_uid },
+                'data-testid': testId,
+                'aria-label': t('alerts.openTicket', { uid: item.ticket_uid }),
+                onClick: () => void open(item),
+              },
+            }
+          : { linkComponent: 'button', linkProps: { type: 'button', 'data-testid': testId, onClick: () => void open(item) } })}
+      />
+    );
+  };
+
+  return (
+    <div className="pb-4" data-testid="notifications-page">
+      <Block className="!mb-2 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="m-0 text-3xl font-bold leading-tight">{t('alerts.title')}</h1>
+          {unread > 0 && (
+            <div data-testid="alerts-unread" className="text-sm opacity-60">
+              {t('alerts.unreadCount', { n: unread })}
+            </div>
+          )}
+        </div>
+        {unread > 0 && (
+          <Button rounded tonal small inline data-testid="alerts-mark-all" onClick={() => void readAll()} className="!h-11 shrink-0 gap-1.5 !px-4">
+            <CheckCheck size={16} aria-hidden="true" />
+            {t('alerts.markAll')}
+          </Button>
+        )}
+      </Block>
+
+      {error && <Block strong inset><p role="alert" className="text-sm" style={{ color: 'var(--danger)' }}>{error}</p></Block>}
+      {loading && !page && <Block><p className="text-sm opacity-60">{t('tickets.loading')}</p></Block>}
+      {page && page.items.length === 0 && <Block><p className="text-sm opacity-60">{t('alerts.empty')}</p></Block>}
+
+      {!!page?.items.length && <List strong inset>{page.items.map(row)}</List>}
+
+      <Block strong inset aria-labelledby="device-alerts-title" component="section">
+        <div className="flex items-center gap-2">
+          <Bell size={16} aria-hidden="true" className="text-primary" />
+          <strong id="device-alerts-title">{t('alerts.deviceTitle')}</strong>
+        </div>
+        <p className="mb-2 mt-1.5 text-sm opacity-60">{t('alerts.deviceHint')}</p>
+        <p data-testid="alerts-state" className="mb-3 text-sm">{stateLabel}</p>
         {state && (canEnable(state) || state === 'subscribed') ? (
-          <button
-            type="button"
+          <Button
+            rounded
+            large
+            tonal={state === 'subscribed'}
             data-testid="alerts-toggle"
             disabled={busy}
             onClick={() => void toggleAlerts()}
-            style={{
-              padding: '10px 14px', borderRadius: 10, border: '1px solid var(--cyan)',
-              background: state === 'subscribed' ? 'transparent' : 'var(--cyan)',
-              color: state === 'subscribed' ? 'var(--cyan)' : 'var(--bg-deep)',
-              fontFamily: 'var(--font-label)', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em',
-            }}
           >
             {busy ? t('alerts.enabling') : state === 'subscribed' ? t('alerts.disable') : t('alerts.enable')}
-          </button>
+          </Button>
         ) : null}
-        {alertError && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, marginTop: 8 }}>{alertError}</p>}
-      </section>
+        {alertError && <p role="alert" className="mt-2 text-sm" style={{ color: 'var(--danger)' }}>{alertError}</p>}
+      </Block>
     </div>
   );
 }
