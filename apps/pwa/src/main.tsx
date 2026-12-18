@@ -14,7 +14,7 @@ import { RootLayout } from './routes/__root';
 import { LoginPage } from './routes/login';
 import { TicketsPage } from './routes/tickets';
 import { TicketDetailPage } from './routes/ticket.$id';
-import { AttendancePage } from './routes/attendance';
+import { ProfilePage } from './routes/profile';
 import { CreateTicketPage } from './routes/create-ticket';
 import { NotificationsPage } from './routes/notifications';
 import { initLang } from './i18n';
@@ -96,10 +96,10 @@ const ticketDetailRoute = createRoute({
   beforeLoad: () => requireAuth({}),
 });
 
-const attendanceRoute = createRoute({
+const profileRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/attendance',
-  component: AttendancePage,
+  path: '/profile',
+  component: ProfilePage,
   beforeLoad: () => requireAuth({}),
 });
 
@@ -122,7 +122,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   ticketsRoute,
   ticketDetailRoute,
-  attendanceRoute,
+  profileRoute,
   createTicketRoute,
   notificationsRoute,
 ]);

@@ -151,11 +151,11 @@ test.describe('PWA shell', () => {
     await expect(page).toHaveTitle(/City OS/i);
   });
 
-  test('bottom navigation exposes the three field-officer sections', async ({ page }) => {
+  test('bottom navigation exposes the field-officer sections', async ({ page }) => {
     await login(page);
     const nav = page.getByRole('navigation', { name: /main navigation/i });
     await expect(nav.getByRole('link', { name: /tickets/i })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /attendance/i })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /profile/i })).toBeVisible();
     await expect(nav.getByRole('link', { name: /report an incident/i })).toBeVisible();
   });
 });
@@ -258,10 +258,10 @@ test.describe('Ticket journey', () => {
   });
 });
 
-test.describe('Attendance', () => {
+test.describe('Attendance (Profile)', () => {
   test('clocking in records the device position', async ({ page }) => {
     await login(page);
-    await page.goto('/attendance');
+    await page.goto('/profile');
     await page.waitForSelector('h1', { timeout: 20_000 });
 
     await lockGps(page);

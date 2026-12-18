@@ -148,9 +148,7 @@ html.dark body::before {
   background: var(--bg-deep);
 }
 
-/* Top bar (Konsta Navbar). The title gives way (ellipsis) before any control
-   wraps; the controls keep a 44px touch target. Below 440px Sign out is
-   icon-only (its text stays in the accessibility tree via aria-label + clip). */
+/* Top bar (Konsta Navbar): the title gives way (ellipsis) so the bar stays one line. */
 .topbar-title {
   display: block;
   min-width: 0;
@@ -160,39 +158,6 @@ html.dark body::before {
   font-size: 17px;
   font-weight: 600;
   color: var(--ink);
-}
-.topbar-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 10px;
-  white-space: nowrap;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  color: var(--ink-dim);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-}
-@media (max-width: 439px) {
-  .signout-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .topbar-signout {
-    padding: 0;
-  }
 }
 
 /* Glass panel — the primary card pattern */
@@ -271,25 +236,6 @@ html.dark body::before {
 .hud-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-/* Status filter chips: one scrolling row. The right edge fades out so a
-   clipped chip reads as "more this way", not as a broken label. */
-.chip-row {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 0 16px 8px;
-  margin-bottom: 4px;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-}
-.chip-row::-webkit-scrollbar {
-  display: none;
-}
-.chip-row > :last-child {
-  margin-right: 24px;
 }
 
 /* Scrollbar styling */

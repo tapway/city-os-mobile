@@ -42,10 +42,9 @@ describe('readability floor (Impeccable audit, 19 Oct)', () => {
     for (const m of css.matchAll(/font-size:\s*(\d+)px/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(12);
   });
 
-  it('the status chip row shows that it scrolls and keeps the active chip in view', () => {
+  it('the ticket list filter is a four-way segmented control', () => {
     const tickets = readFileSync(resolve(src, 'routes/tickets.tsx'), 'utf8');
-    expect(tickets).toMatch(/className="[^"]*chip-row/);
-    expect(css).toMatch(/\.chip-row\s*\{[^}]*mask-image/);
-    expect(tickets).toMatch(/scrollIntoView\(/);
+    expect(tickets).toMatch(/<Segmented\b[^>]*\bstrong\b[^>]*\brounded\b/);
+    expect(tickets).toMatch(/<SegmentedButton\b/);
   });
 });

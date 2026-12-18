@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { Tabbar, TabbarLink } from 'konsta/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { List, Clock, Plus, RefreshCw } from 'lucide-react';
+import { List, Bell, User, Plus, RefreshCw } from 'lucide-react';
 import { logout, getSessionUser } from '../lib/auth';
 import { canCreateTickets } from '../lib/permissions';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -12,6 +12,8 @@ import { PULL_THRESHOLD } from '../lib/pull-to-refresh';
 import { authNotice, syncNotice, otherUserNotice, photoDroppedNotice, lockedNotice, logoutWarning } from '../lib/offline-queue';
 import { useLang } from '../i18n/react';
 import { AppHeader } from './app-header';
+import { SignOutContext } from './profile';
+import { useUnreadAlerts } from '../hooks/useUnreadAlerts';
 import { usePushLifecycle } from '../hooks/usePushLifecycle';
 import { disableDeviceAlerts } from '../lib/push-api';
 
@@ -28,6 +30,7 @@ export function RootLayout() {
   const lockNotice = lockedNotice(lastResult);
   const showCreate = canCreateTickets(getSessionUser()?.roles);
   usePushLifecycle();
+  const { unread } = useUnreadAlerts(location.pathname !== '/login');
 
   const signOut = async () => {
     // Pending updates stay on the device, held until their author signs in again.
@@ -55,9 +58,7 @@ export function RootLayout() {
 
   return (
     <div className="app-shell" style={{ background: 'var(--bg-deep)' }}>
-      {!isLogin && (
-        <AppHeader onSignOut={signOut} />
-      )}
+      {!isLogin && <AppHeader />}
       <main className="app-content" ref={mainRef}>
         {(pull.distance > 0 || pull.refreshing) && (
           <div
@@ -164,7 +165,9 @@ export function RootLayout() {
             )}
           </div>
         )}
-        <Outlet />
+        <SignOutContext.Provider value={signOut}>
+          <Outlet />
+        </SignOutContext.Provider>
       </main>
       {!isLogin && (
         <Tabbar labels icons className="!relative shrink-0" aria-label={t('nav.aria')}>
@@ -186,11 +189,33 @@ export function RootLayout() {
             />
           )}
           <TabbarLink
-            active={isActive('/attendance')}
-            onClick={() => navigate({ to: '/attendance' })}
-            icon={<Clock size={24} aria-hidden="true" />}
-            label={t('nav.attendance')}
-            aria-current={isActive('/attendance') ? 'page' : undefined}
+            active={isActive('/notifications')}
+            onClick={() => navigate({ to: '/notifications' })}
+            icon={
+              <span className="relative inline-flex">
+                <Bell size={24} aria-hidden="true" />
+                {unread > 0 && (
+                  <span
+                    data-testid="alerts-bell-count"
+                    aria-hidden="true"
+                    className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-white"
+                  >
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
+              </span>
+            }
+            label={t('nav.notifications')}
+            aria-label={unread > 0 ? `${t('nav.notifications')} — ${t('alerts.unreadCount', { n: unread })}` : t('nav.notifications')}
+            aria-current={isActive('/notifications') ? 'page' : undefined}
+            data-testid="alerts-bell"
+          />
+          <TabbarLink
+            active={isActive('/profile')}
+            onClick={() => navigate({ to: '/profile' })}
+            icon={<User size={24} aria-hidden="true" />}
+            label={t('nav.profile')}
+            aria-current={isActive('/profile') ? 'page' : undefined}
           />
         </Tabbar>
       )}

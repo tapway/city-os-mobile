@@ -228,7 +228,7 @@ describe('no hard-coded English in screen sources', () => {
     'tickets.tsx',
     'ticket.$id.tsx',
     '__root.tsx',
-    'attendance.tsx',
+    'profile.tsx',
     'create-ticket.tsx',
   ];
   // Brand names that are intentionally not translated.

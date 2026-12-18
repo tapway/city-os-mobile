@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { RefreshCw, MapPin } from 'lucide-react';
-import { Block, Button, List, ListItem, ListInput } from 'konsta/react';
+import { MapPin } from 'lucide-react';
+import { Block, Button, List, ListItem, ListInput, Segmented, SegmentedButton } from 'konsta/react';
 import { listTickets, MAX_QUERY_LENGTH, clampChars, type TicketListItem } from '../lib/help-api';
 import { getAccessToken, getSessionUser } from '../lib/auth';
-import { TICKET_FILTERS as FILTERS, resolveDefaultView, filterTestId, type DefaultView } from '../lib/ticket-filters';
+import { TICKET_FILTERS as FILTERS, filterAssignee, resolveDefaultView, filterTestId, type DefaultView } from '../lib/ticket-filters';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { formatDateTime } from '../i18n/format';
@@ -29,7 +29,7 @@ export function TicketsPage() {
   const debouncedSearch = useDebouncedValue(search, 300);
   const roles = getSessionUser()?.roles;
   const isEngineer = !!roles?.includes('handling_staff');
-  const toAcceptFilter = FILTERS.find((f) => f.id === 'to_accept')!;
+  const toAcceptFilter = FILTERS.find((f) => f.id === 'new')!;
   // The first settled probe answer decides the default and is kept (see resolveDefaultView).
   const latchedRef = useRef<DefaultView | null>(null);
 
@@ -63,13 +63,13 @@ export function TicketsPage() {
     }
   }, [navigate]);
 
-  const { data, isLoading: listLoading, isFetching, error, refetch } = useQuery({
+  const { data, isLoading: listLoading, error, refetch } = useQuery({
     queryKey: ['tickets', debouncedSearch, activeFilter.id],
     queryFn: () =>
       listTickets({
         q: debouncedSearch,
         status: activeFilter.statuses,
-        assignee: activeFilter.assignee,
+        assignee: activeFilter.state ? undefined : filterAssignee(roles),
         state: activeFilter.state,
         limit: 50,
       }),
@@ -90,18 +90,6 @@ export function TicketsPage() {
             {isLoading ? t('tickets.loading') : t('tickets.count', { shown: tickets.length, total })}
           </div>
         </div>
-        <Button
-          rounded
-          tonal
-          small
-          onClick={() => refetch()}
-          disabled={isFetching}
-          aria-label={t('tickets.refreshAria')}
-          className="!w-auto shrink-0 !h-11 gap-1.5 px-4"
-        >
-          <RefreshCw size={14} aria-hidden="true" className={isFetching ? 'animate-spin' : undefined} />
-          {isFetching ? t('tickets.loading') : t('tickets.refresh')}
-        </Button>
       </Block>
 
       {!online && (
@@ -127,23 +115,22 @@ export function TicketsPage() {
       </List>
 
       {/* Status filters */}
-      <div role="group" aria-label={t('tickets.filterAria')} className="chip-row" ref={chipRowRef}>
-        {FILTERS.map((f) => {
-          const on = f.id === activeFilter.id;
-          return (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setChosenFilter(f.id)}
-              data-testid={filterTestId(f)}
-              aria-pressed={on}
-              className={`shrink-0 min-h-11 rounded-full px-4 text-[15px] font-semibold ${on ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}
-            >
-              {t(f.labelKey)}
-            </button>
-          );
-        })}
-      </div>
+      <Segmented strong rounded role="group" aria-label={t('tickets.filterAria')} className="!mx-4 !my-3 !w-auto">
+        {FILTERS.map((f) => (
+          <SegmentedButton
+            key={f.id}
+            strong
+            rounded
+            active={f.id === activeFilter.id}
+            onClick={() => setChosenFilter(f.id)}
+            data-testid={filterTestId(f)}
+            aria-pressed={f.id === activeFilter.id}
+            className="!min-h-11"
+          >
+            {t(f.labelKey)}
+          </SegmentedButton>
+        ))}
+      </Segmented>
 
       {isLoading && (
         <div>
@@ -172,8 +159,6 @@ export function TicketsPage() {
               ? t('tickets.emptySearch', { query: debouncedSearch.trim() })
               : activeFilter.state
                 ? t('tickets.emptyToAccept')
-                : activeFilter.assignee
-                ? t('tickets.emptyMine')
                 : activeFilter.statuses
                 ? t('tickets.emptyFilter', { status: t(activeFilter.labelKey).toLowerCase() })
                 : t('tickets.empty')}

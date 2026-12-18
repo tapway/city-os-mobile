@@ -1,29 +1,36 @@
 import { describe, it, expect } from 'vitest';
 import { listTicketsQuery } from '../src/lib/help-api';
-import { TICKET_FILTERS, defaultTicketFilter, filterTestId } from '../src/lib/ticket-filters';
+import { TICKET_FILTERS, defaultTicketFilter, filterAssignee, filterTestId } from '../src/lib/ticket-filters';
 import { canCreateTickets } from '../src/lib/permissions';
 import { errorDetail, ApiError, toApiErrorFromText } from '../src/lib/api';
 import { translateMsg, msgOf, translate, initLang, setLang } from '../src/i18n';
 import { en } from '../src/i18n/en';
 import { ms } from '../src/i18n/ms';
 
-describe('I4: To accept filter', () => {
+describe('I4: ticket filters', () => {
   it('sends state=dispatch', () => {
     expect(new URLSearchParams(listTicketsQuery({ state: 'dispatch' })).get('state')).toBe('dispatch');
     expect(new URLSearchParams(listTicketsQuery({})).has('state')).toBe(false);
   });
-  it('is a filter with the M7 test id source and state=dispatch', () => {
-    const f = TICKET_FILTERS.find((x) => x.id === 'to_accept');
-    expect(f).toMatchObject({ state: 'dispatch', labelKey: 'tickets.filter.toAccept' });
-    expect(filterTestId(f!)).toBe('tickets-filter-to-accept');
-    expect(filterTestId(TICKET_FILTERS.find((x) => x.id === 'mine')!)).toBe('tickets-filter-mine');
-    expect(en['tickets.filter.toAccept']).toBeTruthy();
-    expect(ms['tickets.filter.toAccept']).toBeTruthy();
+  it('are All, New, In Progress, Done with the right queries and test ids', () => {
+    expect(TICKET_FILTERS.map((f) => f.id)).toEqual(['all', 'new', 'in_progress', 'done']);
+    expect(TICKET_FILTERS.find((x) => x.id === 'new')).toMatchObject({ state: 'dispatch', labelKey: 'tickets.filter.new' });
+    expect(TICKET_FILTERS.find((x) => x.id === 'in_progress')!.statuses).toEqual(['ASSIGNED', 'VERIFIED', 'IN_PROGRESS']);
+    expect(TICKET_FILTERS.find((x) => x.id === 'done')!.statuses).toEqual(['RESOLVED', 'CLOSED']);
+    expect(TICKET_FILTERS.map(filterTestId)).toEqual(['tickets-filter-all', 'tickets-filter-new', 'tickets-filter-in-progress', 'tickets-filter-done']);
+    for (const f of TICKET_FILTERS) {
+      expect(en[f.labelKey]).toBeTruthy();
+      expect(ms[f.labelKey]).toBeTruthy();
+    }
   });
-  it('engineer default stays Mine (state=dispatch is not scoped to the caller yet)', () => {
-    expect(defaultTicketFilter(['handling_staff'])).toBe('mine');
-    // a pending To accept count must not change it
-    expect((defaultTicketFilter as (...a: unknown[]) => string)(['handling_staff'], 3)).toBe('mine');
+  it('only handling staff are limited to their own tickets', () => {
+    expect(filterAssignee(['handling_staff'])).toBe('me');
+    expect(filterAssignee(['intake_officer'])).toBeUndefined();
+    expect(filterAssignee(undefined)).toBeUndefined();
+  });
+  it('engineer default is All, and New only when the probe found work', () => {
+    expect(defaultTicketFilter(['handling_staff'])).toBe('all');
+    expect(defaultTicketFilter(['handling_staff'], { toAcceptCount: 3 })).toBe('new');
   });
   it('others stay on All regardless of count', () => {
     expect(defaultTicketFilter(['intake_officer'])).toBe('all');
