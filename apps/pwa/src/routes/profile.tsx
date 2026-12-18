@@ -10,7 +10,9 @@ import { clearLock, enrolLock, lockCredential, lockSupported, lockUser, saveLock
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { useLang } from '../i18n/react';
 import { formatTime } from '../i18n/format';
-import { MsgError, msgOf, type Msg } from '../i18n';
+import { MsgError, msgOf, type Msg, type MessageKey } from '../i18n';
+import { appInfo } from '../lib/app-info';
+import { canCreateTickets } from '../lib/permissions';
 
 /** Sign out is owned by the root layout (it knows the pending-update count). */
 export const SignOutContext = createContext<() => void>(() => undefined);
@@ -159,6 +161,19 @@ export function ProfilePage() {
     void lockSupported().then(setLockAvailable);
   }, []);
 
+  const info = appInfo();
+  const [checking, setChecking] = useState(false);
+  // Fetch the newest service worker; it skips waiting, so reload once it takes over (or after 5 s).
+  // ponytail: fixed 5 s cap, not progress-based; enough for a phone on 4G.
+  const checkForUpdate = async () => {
+    setChecking(true);
+    const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);
+    const takenOver = new Promise((resolve) => navigator.serviceWorker?.addEventListener('controllerchange', resolve, { once: true }));
+    await reg?.update().catch(() => undefined);
+    await Promise.race([takenOver, new Promise((resolve) => setTimeout(resolve, reg?.installing ? 5000 : 500))]);
+    window.location.reload();
+  };
+
   const toggleLock = async () => {
     if (!lockId) return;
     setLockError(false);
@@ -257,9 +272,40 @@ export function ProfilePage() {
       </List>
       {lockError && <p role="alert" className="mx-4 text-sm" style={{ color: 'var(--danger)' }}>{t('profile.appLockFailed')}</p>}
 
+      <BlockTitle>{t('profile.help')}</BlockTitle>
+      <List strong inset>
+        {canCreateTickets(user?.roles) && (
+          <ListItem
+            link
+            innerClassName="!min-h-11"
+            title={t('profile.reportProblem')}
+            onClick={() => navigate({ to: '/create-ticket', search: { problem: '1' } as never })}
+          />
+        )}
+        {[
+          [info.email, 'profile.emailSupport'],
+          [info.phone, 'profile.callSupport'],
+          [info.whatsapp, 'profile.whatsappSupport'],
+        ].map(([c, key]) =>
+          c && typeof c === 'object' ? (
+            <ListItem key={key as string} link href={c.href} target="_blank" innerClassName="!min-h-11" title={t(key as MessageKey)} after={c.label} />
+          ) : null,
+        )}
+        {!info.email && !info.phone && !info.whatsapp && !canCreateTickets(user?.roles) && (
+          <ListItem innerClassName="!min-h-11" title={t('profile.noHelpYet')} />
+        )}
+      </List>
+
       <BlockTitle>{t('profile.about')}</BlockTitle>
       <List strong inset>
         <ListItem innerClassName="!min-h-11" title={t('profile.version')} after={__APP_VERSION__} />
+        {info.council && <ListItem innerClassName="!min-h-11" title={t('profile.council')} after={info.council} />}
+        <ListItem innerClassName="!min-h-11" title={t('profile.server')} after={window.location.host} />
+        {info.terms && <ListItem link href={info.terms} target="_blank" innerClassName="!min-h-11" title={t('profile.terms')} />}
+        {info.privacy && <ListItem link href={info.privacy} target="_blank" innerClassName="!min-h-11" title={t('profile.privacy')} />}
+        <ListButton onClick={() => void checkForUpdate()} disabled={checking}>
+          {checking ? t('profile.checking') : t('profile.checkUpdate')}
+        </ListButton>
       </List>
 
       <List strong inset>

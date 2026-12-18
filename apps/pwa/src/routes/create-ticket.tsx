@@ -7,6 +7,7 @@ import { createTicket, listIncidentTypes, uploadImage, type IncidentType } from 
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useLang } from '../i18n/react';
+import { problemReport } from '../lib/app-info';
 import { incidentTypeLabel, incidentGroupLabel } from '../i18n/labels';
 import { MsgError, msgOf, type Msg, type MessageKey } from '../i18n';
 
@@ -28,8 +29,14 @@ export function CreateTicketPage() {
   const geo = useGeolocation({ auto: true });
   const online = useOnlineStatus();
 
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  // Profile's Report A Problem opens /create-ticket?problem=1 with version and device filled in.
+  const [problem] = useState(() =>
+    new URLSearchParams(window.location.search).has('problem')
+      ? problemReport(__APP_VERSION__, window.location.host, navigator.userAgent)
+      : null,
+  );
+  const [title, setTitle] = useState(problem?.title ?? '');
+  const [description, setDescription] = useState(problem?.description ?? '');
   const [incidentTypeCode, setIncidentTypeCode] = useState('');
   const [urgency, setUrgency] = useState<'low' | 'medium' | 'high' | 'critical'>('medium');
   const [reporterName, setReporterName] = useState('');
