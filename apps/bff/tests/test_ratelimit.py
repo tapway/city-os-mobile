@@ -72,6 +72,21 @@ async def test_two_proxies_in_front_means_the_second_from_last_entry():
 
 
 @pytest.mark.asyncio
+async def test_an_unusable_header_shares_one_bucket_even_if_the_socket_address_differs():
+    """uvicorn, run with --forwarded-allow-ips "*", rewrites the socket address from the
+    first header entry, which the client chose. So once a header is present and cannot be
+    trusted, the socket address cannot be either: everyone in that state shares one bucket."""
+    dep = rate_limit("unit8", limit=1, window_seconds=60)
+    settings.trusted_proxy_hops = 0
+    try:
+        await dep(FakeRequest("198.51.100.1", forwarded="198.51.100.1"))
+        with pytest.raises(HTTPException):
+            await dep(FakeRequest("198.51.100.2", forwarded="198.51.100.2"))
+    finally:
+        settings.trusted_proxy_hops = 1
+
+
+@pytest.mark.asyncio
 async def test_no_trusted_proxy_ignores_the_header_entirely():
     dep = rate_limit("unit6", limit=1, window_seconds=60)
     settings.trusted_proxy_hops = 0

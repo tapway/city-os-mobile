@@ -234,7 +234,9 @@ include or need the alias.** It would only matter if a site switches to `pkce`.
   caller from the right-hand end of the header, so a client cannot pick its own bucket by sending a forged value. One host
   proxy that overwrites or appends (nginx `$remote_addr` or `$proxy_add_x_forwarded_for`, Caddy's default) needs 1. Two
   appending proxies in a row need 2. A proxy that only passes the header on, like the bundled nginx, does not count. Use 0
-  if nothing in front sets the header: the socket address is used and the header is ignored.
+  if nothing in front sets the header: the socket address is used. A request carrying a header the BFF cannot trust (0, or
+  fewer entries than `TRUSTED_PROXY_HOPS`) is counted in one shared bucket, because uvicorn rewrites the socket address
+  from that header.
 - **Network reach.** The bff must reach City Help, Keycloak and (optionally) MinIO; firewalls and DNS on the target are unknown.
 - **Time and persistence.** The stack keeps no state of its own (no volumes); the rate limiter is in memory and resets on restart.
 - **Python dependencies are not locked.** `apps/bff/pyproject.toml` lists `>=` ranges and there is no lock file, and the base
