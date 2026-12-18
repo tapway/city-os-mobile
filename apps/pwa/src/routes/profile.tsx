@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Clock, MapPin } from 'lucide-react';
-import { Block, BlockTitle, Button, List, ListItem, Toggle } from 'konsta/react';
+import { Block, BlockTitle, Button, List, ListButton, ListItem, Toggle } from 'konsta/react';
 import { clockIn, clockOut, getAttendanceToday } from '../lib/help-api';
 import { getAccessToken, getSessionUser } from '../lib/auth';
 import { getTheme, setTheme } from '../lib/theme';
@@ -237,14 +237,14 @@ export function ProfilePage() {
           label={lockAvailable}
           innerClassName="!min-h-11"
           title={
-            <div className="font-normal">
+            <div className="min-w-0 flex-1 font-normal">
               <div>{t('profile.appLock')}</div>
               <div className="whitespace-normal text-sm opacity-60">
                 {lockAvailable ? t('profile.appLockHint') : t('profile.appLockNotAvailable')}
               </div>
             </div>
           }
-          titleWrapClassName="!block"
+          titleWrapClassName="!items-center gap-3"
           after={
             lockAvailable && (
               <Toggle component="div" checked={lockOn} disabled={lockBusy} onChange={() => void toggleLock()} />
@@ -260,14 +260,12 @@ export function ProfilePage() {
       </List>
 
       <List strong inset>
-        <ListItem
-          link
-          chevron={false}
-          linkComponent="button"
-          linkProps={{ type: 'button', onClick: signOut }}
-          innerClassName="!min-h-11 justify-center"
-          title={<span className="block w-full text-center font-normal" style={{ color: 'var(--danger)' }}>{t('app.signOut')}</span>}
-        />
+        <ListButton
+          onClick={signOut}
+          colors={{ textIos: 'text-[var(--danger)]', bgIos: 'active:bg-red-500/15' }}
+        >
+          {t('app.signOut')}
+        </ListButton>
       </List>
     </div>
   );
