@@ -63,18 +63,18 @@
   /* Backgrounds */
   --bg-deep: #06080f;
   --bg: #0a0e1a;
-  --glass: rgba(14, 20, 36, 0.72);
-  --glass-strong: rgba(20, 28, 48, 0.88);
-  --glass-weak: rgba(14, 20, 36, 0.5);
+  --glass: rgba(19, 28, 50, 0.94);
+  --glass-strong: rgba(24, 35, 62, 0.97);
+  --glass-weak: rgba(19, 28, 50, 0.6);
 
   /* Borders */
-  --border: rgba(61, 232, 255, 0.12);
-  --border-bright: rgba(61, 232, 255, 0.35);
+  --border: rgba(61, 232, 255, 0.22);
+  --border-bright: rgba(61, 232, 255, 0.4);
 
   /* Text */
-  --ink: #e2e8f0;
-  --ink-dim: #94a3b8;
-  --ink-faint: #7c8aa0;
+  --ink: #e8edf5;
+  --ink-dim: #aab6ca;
+  --ink-faint: #93a1b8;
 
   /* Accents */
   --cyan: #3de8ff;
@@ -88,6 +88,26 @@
   --danger: #ef4444;
   --orange: #f97316;
 
+  /* Konsta dark surfaces follow the HUD palette: page < card < raised */
+  --color-ios-dark-surface: #06080f;
+  --color-ios-dark-surface-1: #131c32;
+  --color-ios-dark-surface-1-shade: #0a1020;
+  --color-ios-dark-surface-1-tint: #26324d;
+  --color-ios-dark-surface-2: #0e1526;
+  --color-ios-dark-surface-3: #131c32;
+  --color-ios-dark-surface-variant: #1a2540;
+  --k-hairline-color: rgba(61, 232, 255, 0.18);
+  background-color: var(--bg-deep);
+  color: var(--ink);
+}
+
+/* Cards and inset lists need an edge in dark, or they melt into the page. */
+.dark [class~='dark:bg-ios-dark-surface-1'] {
+  border: 1px solid var(--border);
+}
+/* White label on bright cyan fails contrast; use the page colour instead. */
+.dark .bg-primary {
+  color: var(--bg-deep);
 }
 
 /* Native-feel globals */
