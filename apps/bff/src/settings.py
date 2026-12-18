@@ -71,6 +71,10 @@ class Settings(BaseSettings):
     minio_access_key: str = ""
     minio_secret_key: str = ""
     minio_bucket: str = "city-help"
+    # Given up front so the client never asks the bucket for its location, a
+    # bucket-level call a prefix-limited account is refused. Match the store's region
+    # (MinIO's default is us-east-1).
+    minio_region: str = "us-east-1"
     minio_secure: bool = False
 
     model_config = {"env_file": ".env", "extra": "allow"}

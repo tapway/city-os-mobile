@@ -208,7 +208,23 @@ def test_the_storage_client_is_given_a_region(monkeypatch):
 
     monkeypatch.setattr(minio, "Minio", Capture)
     uploads._storage()
-    assert seen.get("region")
+    assert seen.get("region") == "us-east-1"
+
+
+def test_the_storage_region_follows_the_setting(monkeypatch):
+    """A store set up with another region signs requests for that one."""
+    import minio
+
+    seen = {}
+
+    class Capture:
+        def __init__(self, *args, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr(minio, "Minio", Capture)
+    monkeypatch.setattr(settings, "minio_region", "eu-west-1")
+    uploads._storage()
+    assert seen["region"] == "eu-west-1"
 
 
 def test_upload_sanitises_ticket_uid_so_it_cannot_escape_the_prefix(storage):

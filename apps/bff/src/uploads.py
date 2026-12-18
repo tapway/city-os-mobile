@@ -110,9 +110,9 @@ def _storage():
         access_key=settings.minio_access_key,
         secret_key=settings.minio_secret_key,
         secure=settings.minio_secure,
-        # MinIO's default region. Given up front so the client never asks the bucket for
-        # its location, a bucket-level call the prefix-limited account is refused.
-        region="us-east-1",
+        # Given up front so the client never asks the bucket for its location, a
+        # bucket-level call the prefix-limited account is refused.
+        region=settings.minio_region,
     )
 
 
