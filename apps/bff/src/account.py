@@ -8,6 +8,7 @@ the token carries the account client's `manage-account` role.
 import base64
 import json
 import logging
+import re
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -21,6 +22,9 @@ router = APIRouter()
 
 # Keycloak's User Profile allows 255; a name on a phone screen needs far less.
 MAX_NAME_LENGTH = 100
+
+# Malaysian numbers only, saved as +60 then 8 to 10 digits; the realm User Profile checks the same (city-guard#101).
+PHONE_PATTERN = re.compile(r"\+60[1-9][0-9]{7,9}")
 
 
 def _audience(token: str) -> list:
@@ -45,7 +49,10 @@ def _bearer(request: Request) -> dict:
     return {"Authorization": auth, "Accept": "application/json"}
 
 
-async def _keycloak(method: str, headers: dict, body: dict | None = None, path: str = "", params: dict | None = None) -> httpx.Response:
+async def _keycloak(
+    method: str, headers: dict, body: dict | None = None, path: str = "", params: dict | None = None,
+    rejected: str = "Keycloak rejected the name",
+) -> httpx.Response:
     try:
         resp = await get_http_client().request(
             method, f"{settings.keycloak_url}/account{path}", headers=headers, json=body, params=params,
@@ -59,7 +66,7 @@ async def _keycloak(method: str, headers: dict, body: dict | None = None, path: 
     if resp.status_code == 403:
         raise HTTPException(403, "Your account may not be changed from the app")
     if resp.status_code == 400:
-        raise HTTPException(422, "Keycloak rejected the name")
+        raise HTTPException(422, rejected)
     if resp.status_code >= 300:
         logger.error("Account API returned %s", resp.status_code)
         raise HTTPException(502, "Account service error")
@@ -116,6 +123,46 @@ async def update_name(request: Request):
             path="/",
         )
     return response
+
+
+def _phone(value: object) -> str:
+    """Normalise a typed Malaysian number to +60...; an empty value clears it."""
+    if not isinstance(value, str):
+        raise HTTPException(422, "Phone number is required")
+    digits = re.sub(r"[\s\-.()]", "", value)
+    if not digits:
+        return ""
+    if digits.startswith("0"):
+        digits = "+60" + digits[1:]
+    elif digits.startswith("60"):
+        digits = "+" + digits
+    if not PHONE_PATTERN.fullmatch(digits):
+        raise HTTPException(422, "Use a Malaysian number, such as 012-345 6789")
+    return digits
+
+
+@router.get("/phone")
+async def get_phone(request: Request):
+    account = (await _keycloak("GET", _bearer(request))).json()
+    return {"phoneNumber": ((account.get("attributes") or {}).get("phoneNumber") or [""])[0]}
+
+
+@router.put("/phone")
+async def update_phone(request: Request):
+    headers = _bearer(request)
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(422, "Phone number is required")
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Phone number is required")
+    phone = _phone(payload.get("phoneNumber"))
+
+    # Send the whole account back: Keycloak clears any attribute the body leaves out.
+    account = (await _keycloak("GET", headers)).json()
+    attributes = {**(account.get("attributes") or {}), "phoneNumber": [phone] if phone else []}
+    await _keycloak("POST", headers, {**account, "attributes": attributes}, rejected="Keycloak rejected the phone number")
+    return {"phoneNumber": phone}
 
 
 @router.post("/sign-out-everywhere")
