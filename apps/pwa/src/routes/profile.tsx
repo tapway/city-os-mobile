@@ -14,6 +14,8 @@ import { MsgError, msgOf, type Msg, type MessageKey } from '../i18n';
 import { appInfo } from '../lib/app-info';
 import { canCreateTickets } from '../lib/permissions';
 import { EditNameSheet } from './edit-name';
+import { EditPhoneSheet } from './edit-phone';
+import { getPhone } from '../lib/account-api';
 
 /** Sign out is owned by the root layout (it knows the pending-update count). */
 type SignOut = { (everywhere?: boolean): Promise<void> };
@@ -154,6 +156,9 @@ export function ProfilePage() {
   const signOut = useContext(SignOutContext);
   const [user, setUser] = useState(getSessionUser);
   const [editingName, setEditingName] = useState(false);
+  const [editingPhone, setEditingPhone] = useState(false);
+  // 403 until the realm declares the number (city-guard#101): the row then shows a dash.
+  const phone = useQuery({ queryKey: ['account', 'phone'], queryFn: getPhone, enabled: !!getAccessToken(), retry: false });
   const [everywhereError, setEverywhereError] = useState(false);
   const signOutAll = async () => {
     if (!window.confirm(t('profile.signOutAllConfirm'))) return;
@@ -237,8 +242,16 @@ export function ProfilePage() {
           after={<span className="max-w-[55vw] truncate">{user?.name || '—'}</span>}
           onClick={() => setEditingName(true)}
         />
+        <ListItem
+          link
+          innerClassName="!min-h-11"
+          title={t('profile.phone')}
+          after={<span className="max-w-[55vw] truncate">{phone.data?.phoneNumber || '—'}</span>}
+          onClick={() => setEditingPhone(true)}
+        />
       </List>
       <EditNameSheet opened={editingName} onClose={() => setEditingName(false)} onSaved={(u) => u && setUser({ ...u })} />
+      <EditPhoneSheet opened={editingPhone} onClose={() => setEditingPhone(false)} />
 
       <AttendanceCard />
 

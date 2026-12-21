@@ -26,5 +26,27 @@ export const saveName = ({ firstName, lastName }: Name) =>
     body: JSON.stringify({ firstName: firstName.trim(), lastName: lastName.trim() }),
   });
 
+export interface Phone {
+  phoneNumber: string;
+}
+
+/** Same rule as the BFF and the realm (city-guard#101): Malaysian numbers, saved as +60 then 8 to 10 digits. */
+export function normalisePhone(typed: string): string {
+  const digits = typed.replace(/[\s\-.()]/g, '');
+  if (digits.startsWith('0')) return `+60${digits.slice(1)}`;
+  if (digits.startsWith('60')) return `+${digits}`;
+  return digits;
+}
+
+export function phoneProblem(typed: string): MessageKey | null {
+  const phone = normalisePhone(typed);
+  return phone === '' || /^\+60[1-9][0-9]{7,9}$/.test(phone) ? null : 'profile.phoneInvalid';
+}
+
+export const getPhone = () => apiJson<Phone>('/auth/account/phone');
+
+export const savePhone = (typed: string) =>
+  apiJson<Phone>('/auth/account/phone', { method: 'PUT', body: JSON.stringify({ phoneNumber: normalisePhone(typed) }) });
+
 /** End every session of this user, this phone's included. The caller then signs out locally. */
 export const signOutEverywhere = () => apiJson('/auth/account/sign-out-everywhere', { method: 'POST' });
