@@ -24,7 +24,7 @@ export function LanguageToggle() {
     <Segmented
       strong
       rounded
-      colors={{ strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary' }}
+      colors={{ strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary', strongBgMaterial: 'bg-md-light-surface-variant dark:bg-md-dark-surface-variant', strongHighlightBgMaterial: 'bg-md-light-secondary-container dark:bg-md-dark-secondary-container' }}
       role="group"
       aria-label={t('lang.label')}
       className="!w-auto"

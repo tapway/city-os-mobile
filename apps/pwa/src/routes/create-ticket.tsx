@@ -113,7 +113,7 @@ export function CreateTicketPage() {
 
   const canSubmit = Boolean(title.trim()) && geo.isFresh && online;
 
-  const colors = { strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary' };
+  const colors = { strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary', strongBgMaterial: 'bg-md-light-surface-variant dark:bg-md-dark-surface-variant', strongHighlightBgMaterial: 'bg-md-light-secondary-container dark:bg-md-dark-secondary-container' };
 
   return (
     <div className="pb-4">

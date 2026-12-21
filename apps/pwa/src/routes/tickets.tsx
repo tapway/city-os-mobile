@@ -119,7 +119,7 @@ export function TicketsPage() {
         strong
         rounded
         // Konsta's dark default is a grey track with a white pill; use the HUD card and cyan instead.
-        colors={{ strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary' }}
+        colors={{ strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary', strongBgMaterial: 'bg-md-light-surface-variant dark:bg-md-dark-surface-variant', strongHighlightBgMaterial: 'bg-md-light-secondary-container dark:bg-md-dark-secondary-container' }}
         role="group" aria-label={t('tickets.filterAria')} className="!mx-4 !my-3 !w-auto">
         {FILTERS.map((f) => (
           <SegmentedButton

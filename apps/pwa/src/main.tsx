@@ -141,7 +141,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       {/* dark: always include Konsta's dark classes; the .dark class on <html> (lib/theme.ts) switches them, so a toggle at runtime works. */}
-      <App theme="ios" dark safeAreas>
+      <App theme="material" dark safeAreas>
         <RouterProvider router={router} />
       </App>
     </QueryClientProvider>

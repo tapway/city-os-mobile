@@ -6,10 +6,12 @@
    rounded-sm ...) never reach the build and every CTA renders as bare text. */
 @source "../../../packages/ui/src";
 
+/* Manrope is loaded for digits 0-9 only (index.html), so letters fall through to Roboto.
+   Konsta sets its own --font-material (Roboto), so it is overridden too. */
 @theme {
   --color-primary: #0e7490;
-  --font-sans: 'Barlow Condensed', system-ui, sans-serif;
-  --font-ios: 'Barlow Condensed', system-ui, sans-serif;
+  --font-sans: 'Manrope', 'Roboto', system-ui, sans-serif;
+  --font-material: 'Manrope', 'Roboto', system-ui, sans-serif;
 }
 :root {
   color-scheme: light;
@@ -19,8 +21,57 @@
   --color-primary: #3de8ff;
   color-scheme: dark;
 }
-.k-ios, .k-ios * {
-  font-family: 'Barlow Condensed', system-ui, sans-serif;
+
+/* Terra HUD colours laid over Konsta's Material roles: navy glass, cyan accent, cyan borders. */
+html:root {
+  --k-color-primary: #0e7490;
+  --k-color-md-light-primary: #0e7490;
+  --k-color-md-light-on-primary: #ffffff;
+  --k-color-md-light-primary-container: #cfeef6;
+  --k-color-md-light-on-primary-container: #0b4f62;
+  --k-color-md-light-secondary: #0e7490;
+  --k-color-md-light-on-secondary: #ffffff;
+  --k-color-md-light-secondary-container: #d5eef5;
+  --k-color-md-light-on-secondary-container: #0b4f62;
+  --k-color-md-light-surface: #f2f4f8;
+  --k-color-md-light-surface-1: #ffffff;
+  --k-color-md-light-surface-2: #f7f9fc;
+  --k-color-md-light-surface-3: #eef2f7;
+  --k-color-md-light-surface-4: #e8edf4;
+  --k-color-md-light-surface-5: #e2e8f0;
+  --k-color-md-light-surface-variant: #e5ebf2;
+  --k-color-md-light-on-surface: #0f172a;
+  --k-color-md-light-on-surface-variant: #475569;
+  --k-color-md-light-outline: rgba(14, 116, 144, 0.4);
+  --k-color-md-light-outline-variant: rgba(15, 23, 42, 0.12);
+}
+html.dark {
+  --k-color-primary: #3de8ff;
+  --k-color-md-dark-primary: #3de8ff;
+  --k-color-md-dark-on-primary: #04222a;
+  --k-color-md-dark-primary-container: #0c3a46;
+  --k-color-md-dark-on-primary-container: #a5f3ff;
+  --k-color-md-dark-secondary: #3de8ff;
+  --k-color-md-dark-on-secondary: #04222a;
+  --k-color-md-dark-secondary-container: #10344a;
+  --k-color-md-dark-on-secondary-container: #bdf6ff;
+  --k-color-md-dark-surface: #06080f;
+  --k-color-md-dark-surface-1: #0a0e1a;
+  --k-color-md-dark-surface-2: #0f1526;
+  --k-color-md-dark-surface-3: #131c32;
+  --k-color-md-dark-surface-4: #16213a;
+  --k-color-md-dark-surface-5: #1a2643;
+  --k-color-md-dark-surface-variant: #131c32;
+  --k-color-md-dark-on-surface: #e8edf5;
+  --k-color-md-dark-on-surface-variant: #aab6ca;
+  --k-color-md-dark-outline: rgba(61, 232, 255, 0.3);
+  --k-color-md-dark-outline-variant: rgba(61, 232, 255, 0.16);
+}
+
+/* Numbers: Manrope (via the font stack), even width so columns line up. */
+.num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -59,8 +110,8 @@
   --orange: #ea580c;
 
   /* Typography */
-  --font-display: 'Barlow Condensed', system-ui, sans-serif;
-  --font-body: 'Barlow Condensed', system-ui, sans-serif;
+  --font-display: 'Manrope', 'Roboto', system-ui, sans-serif;
+  --font-body: 'Manrope', 'Roboto', system-ui, sans-serif;
 }
 
 .dark {

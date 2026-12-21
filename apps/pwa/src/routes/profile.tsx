@@ -345,11 +345,11 @@ export function ProfilePage() {
       <List strong inset>
         <ListButton
           onClick={() => void signOut()}
-          colors={{ textIos: 'text-[var(--danger)]', bgIos: 'active:bg-red-500/15' }}
+          colors={{ textIos: 'text-[var(--danger)]', bgIos: 'active:bg-red-500/15', textMaterial: 'text-[var(--danger)]', bgMaterial: 'active:bg-red-500/15' }}
         >
           {t('app.signOut')}
         </ListButton>
-        <ListButton onClick={() => void signOutAll()} colors={{ textIos: 'text-[var(--danger)]', bgIos: 'active:bg-red-500/15' }}>
+        <ListButton onClick={() => void signOutAll()} colors={{ textIos: 'text-[var(--danger)]', bgIos: 'active:bg-red-500/15', textMaterial: 'text-[var(--danger)]', bgMaterial: 'active:bg-red-500/15' }}>
           {t('profile.signOutAll')}
         </ListButton>
       </List>
