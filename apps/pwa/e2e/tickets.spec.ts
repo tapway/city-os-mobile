@@ -258,34 +258,6 @@ test.describe('Ticket journey', () => {
   });
 });
 
-test.describe('Attendance (Profile)', () => {
-  test('clocking in records the device position', async ({ page }) => {
-    await login(page);
-    await page.goto('/profile');
-    await page.waitForSelector('h1', { timeout: 20_000 });
-
-    await lockGps(page);
-
-    // The day's attendance is durable, so an earlier run can leave the officer
-    // already clocked in — or already finished, in which case the page correctly
-    // offers no control at all. Drive whichever state is presented.
-    const control = page.getByRole('button', { name: /clock (in|out)/i }).first();
-    await expect(control.or(page.getByText(/completed/i).first())).toBeVisible({
-      timeout: 20_000,
-    });
-
-    if (await control.count() > 0) {
-      await expect(control).toBeEnabled({ timeout: 20_000 });
-      await control.click();
-    }
-
-    // Either way the shift is now in a terminal state for today.
-    await expect(
-      page.getByText(/active|completed|not clocked in/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
-  });
-});
-
 test.describe('Offline behaviour', () => {
   test('warns while offline and clears the warning when back online', async ({ page, context }) => {
     await login(page);

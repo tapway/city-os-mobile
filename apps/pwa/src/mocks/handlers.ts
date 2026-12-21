@@ -47,11 +47,6 @@ const tickets = [
 ];
 
 let ticketStore = [...tickets];
-let attendanceRecord: { status: string; clock_in: string | null; clock_out: string | null } = {
-  status: 'not_clocked_in',
-  clock_in: null,
-  clock_out: null,
-};
 
 export const handlers = [
   http.get('*/api/v1/events', () => {
@@ -70,27 +65,5 @@ export const handlers = [
     const body = (await request.json()) as any;
     ticket.status = body.status || ticket.status;
     return HttpResponse.json(ticket);
-  }),
-
-  http.get('*/api/v1/attendance/today', () => {
-    return HttpResponse.json(attendanceRecord);
-  }),
-
-  http.post('*/api/v1/attendance/clock-in', () => {
-    const now = new Date().toISOString();
-    attendanceRecord = {
-      status: 'present',
-      clock_in: now,
-      clock_out: null,
-    };
-    return HttpResponse.json({ id: 1, status: 'present', clock_in: now });
-  }),
-
-  http.post('*/api/v1/attendance/clock-out', () => {
-    const now = new Date().toISOString();
-    if (attendanceRecord.clock_in) {
-      attendanceRecord.clock_out = now;
-    }
-    return HttpResponse.json({ id: 1, clock_out: now });
   }),
 ];

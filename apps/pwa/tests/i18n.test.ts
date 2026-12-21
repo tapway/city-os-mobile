@@ -320,3 +320,17 @@ describe('City Help aligned labels', () => {
     expect(ms['detail.err.missingTicket']).toBe('Rujukan tiket tidak ditemui');
   });
 });
+
+describe('no attendance in the app', () => {
+  it('has no attendance labels in either language', () => {
+    for (const dict of [en, ms]) {
+      const keys = Object.keys(dict).filter((k) => k.startsWith('att.') || k === 'profile.attendance');
+      expect(keys).toEqual([]);
+    }
+  });
+
+  it('Profile does not call the attendance API', () => {
+    const profile = readFileSync(resolve(__dirname, '../src/routes/profile.tsx'), 'utf8');
+    expect(profile).not.toMatch(/clockIn|clockOut|getAttendanceToday|AttendanceCard/);
+  });
+});

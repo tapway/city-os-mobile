@@ -4,7 +4,7 @@
  * Everything here mirrors the real City Help contract (verified against
  * http://localhost:8001/openapi.json). The paths are deliberately explicit:
  * the API is inconsistent about the `/v1` segment — tickets and incident types
- * live outside it while events, attendance and workflows live inside it.
+ * live outside it while events and workflows live inside it.
  */
 import { apiFetch, apiJson, apiUpload } from './api';
 
@@ -295,34 +295,6 @@ export async function listIncidentTypes(): Promise<IncidentType[]> {
   // NOTE: /api/incident-types — no /v1 segment.
   const raw = await apiJson<IncidentType[]>('/api/incident-types');
   return Array.isArray(raw) ? raw : [];
-}
-
-// ------------------------------------------------------------- attendance
-
-export interface AttendanceToday {
-  status?: string;
-  clock_in?: string | null;
-  clock_out?: string | null;
-  clock_in_lat?: number | null;
-  clock_in_lng?: number | null;
-}
-
-export async function getAttendanceToday(): Promise<AttendanceToday> {
-  return (await apiJson<AttendanceToday>('/api/v1/attendance/today')) ?? {};
-}
-
-export async function clockIn(lat: number, lng: number): Promise<unknown> {
-  return apiJson('/api/v1/attendance/clock-in', {
-    method: 'POST',
-    body: JSON.stringify({ lat, lng }),
-  });
-}
-
-export async function clockOut(lat: number, lng: number): Promise<unknown> {
-  return apiJson('/api/v1/attendance/clock-out', {
-    method: 'POST',
-    body: JSON.stringify({ lat, lng }),
-  });
 }
 
 // ------------------------------------------------------------ image upload
