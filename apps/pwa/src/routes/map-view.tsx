@@ -85,7 +85,7 @@ export default function MapView({ pins, me, selectedId, onSelect, onGroup, label
       seen.add(key);
       let mk = shown.current.get(key);
       if (!mk) {
-        const el = props.cluster ? groupButton(m, props, at) : pinButton(byId.get(props.id));
+        const el = props.cluster ? groupButton(m, props, at) : pinButton(byId.get(props.id!));
         if (!el) continue;
         mk = new Marker({ element: el }).setLngLat(at).addTo(m);
         shown.current.set(key, mk);
