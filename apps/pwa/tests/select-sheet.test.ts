@@ -58,7 +58,9 @@ describe('incident type order', () => {
 
 describe('priority tab press', () => {
   it('segmentedButton_pressed_drawsNoRippleOrShade', () => {
-    expect(css).toMatch(/\.k-segmented[^{]*k-touch-ripple-wave[^{]*\{[^}]*display:\s*none/);
+    // Konsta forces the wave on with display: block !important, so ours must be !important too.
+    expect(css).toMatch(/\.k-segmented[^{]*k-touch-ripple-wave[^{]*\{[^}]*display:\s*none\s*!important/);
+    expect(css).toMatch(/\.k-segmented[^{]*\.k-button[^{]*\{[^}]*-webkit-tap-highlight-color:\s*transparent/);
     expect(css).toMatch(/\.k-segmented[^{]*\.k-button:active[^{]*\{[^}]*background(-color)?:\s*transparent/);
   });
 });

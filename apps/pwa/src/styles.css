@@ -346,5 +346,6 @@ html.dark .select-option.is-picked { background: var(--k-color-md-dark-secondary
 .select-option:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
 /* Segmented tabs: no ripple or pressed shade before the highlight glides. */
-.k-segmented .k-touch-ripple-wave { display: none; }
+.k-segmented .k-touch-ripple-wave { display: none !important; }
+.k-segmented .k-button { -webkit-tap-highlight-color: transparent; }
 .k-segmented .k-button:active { background-color: transparent; }
