@@ -208,7 +208,7 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
               onClick={() => setChosen(chip.id)}
               className="!h-9 shrink-0"
               colors={on ? SELECTED_CHIP : undefined}
-              data-testid={filterTestId({ id: chip.id, labelKey: chip.labelKey })}
+              data-testid={filterTestId(chip)}
             >
               {t(chip.labelKey)}
               {count !== null && <span className="num ml-1 opacity-80">{count}</span>}

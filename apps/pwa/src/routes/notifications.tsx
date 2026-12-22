@@ -147,7 +147,8 @@ export function NotificationsPage() {
         title={title}
         {...(item.ticket_uid
           ? {
-              linkComponent: Link,
+              // Konsta types this as a tag name, but it renders any component.
+              linkComponent: Link as unknown as string,
               linkProps: {
                 to: '/tickets/$id',
                 params: { id: item.ticket_uid },

@@ -31,7 +31,7 @@ export function PasswordLoginFields({
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
-          spellCheck={false}
+          spellCheck="false"
           required
           disabled={busy}
           label={<label htmlFor="login-username">{t('login.username')}</label>}
