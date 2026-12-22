@@ -1,43 +1,48 @@
-## Plan: Alerts that are not noise, and operator swipe-to-verify
+---
+issue: 39
+---
 
-**Goal:** the Alerts badge and list show what is new to each officer, and Operators clear the AI Verify queue by swiping.
+# Alerts that are not noise, and operator swipe-to-verify
+
+**Goal:** The Alerts badge and list show what is new to each officer, and Operators clear the AI Verify queue by swiping.
 **Decision:** [accepted brainstorm](../brainstorming/alerts-and-verify-swipe.md)
 **Tech stack:** React 19 + TypeScript, Konsta UI 5.6 (Material), TanStack Router and Query, Vitest, Playwright
 **Related skills needed:** tdd, e2e-playwright, frontend-verify
 **Estimated tasks:** 11
 **Branch:** `feat/alerts-verify-swipe` (cut from `feat/material-redesign`, PR #37; open the PR after #37 merges)
+**Out of scope:** Phone push notifications. City Help removed Web Push on 24 Nov (tapway/city-help-2.0#307); it comes back through a separate City Help issue (see the last section).
+**Docs routing:** repo docs only; CodeMAX not checked for this repo, no wiki pages.
 
-### Assumptions
+**Assumptions:**
 - City Help keeps its notification API as on DBKL 22 Dec: `GET /api/v1/notifications?limit=50`, `PATCH /{id}/read`, `POST /read-all`. If City Help adds per-user read state later, only `alert-reads.ts` changes.
 - Ticket list rows on DBKL carry `work_stage` and `image_urls` (both in City Help's `TicketResponse` schema). Not yet seen on live AI tickets; Task 9 falls back to no image when `image_urls` is empty.
 - City Help intake actions `confirm` and `void` are open to the Operator (intake permission, `workflow_definitions.py`). `void` takes an optional `reason`; we send `"False positive"` as the comment.
 - Phone push is out of this plan: City Help removed Web Push on 24 Nov (tapway/city-help-2.0#307). It comes back through a separate City Help issue; see the end of this plan.
 
-### Simpler Alternative Considered
-Hide team alerts from the badge entirely, and count only alerts addressed to the officer by name. It needs no read store at all, but the user chose per-officer read state for team alerts in the interview, so team alerts must still count until each officer has seen them. The read store is one small module (a set of ids in localStorage), which is the simplest way to keep that choice.
+**Simpler alternative considered:** Hide team alerts from the badge entirely, and count only alerts addressed to the officer by name. It needs no read store at all, but the user chose per-officer read state for team alerts in the interview, so team alerts must still count until each officer has seen them. The read store is one small module (a set of ids in localStorage), which is the simplest way to keep that choice.
 
-### File map
-```
-CREATE  apps/pwa/src/lib/alert-kinds.ts
-CREATE  apps/pwa/tests/alert-kinds.test.ts
-CREATE  apps/pwa/src/lib/alert-reads.ts
-CREATE  apps/pwa/tests/alert-reads.test.ts
-MODIFY  apps/pwa/src/hooks/useUnreadAlerts.ts
-MODIFY  apps/pwa/src/routes/notifications.tsx
-MODIFY  apps/pwa/src/routes/ticket.$id.tsx
-CREATE  apps/pwa/src/lib/swipe.ts
-CREATE  apps/pwa/tests/swipe.test.ts
-CREATE  apps/pwa/src/routes/swipe-row.tsx
-CREATE  apps/pwa/src/lib/pending-verify.ts
-CREATE  apps/pwa/tests/pending-verify.test.ts
-MODIFY  apps/pwa/src/lib/help-api.ts
-MODIFY  apps/pwa/src/routes/tickets.tsx
-MODIFY  apps/pwa/src/i18n/en.ts
-MODIFY  apps/pwa/src/i18n/ms.ts
-MODIFY  apps/pwa/src/styles.css
-CREATE  apps/pwa/e2e/alerts-and-verify.spec.ts
-MODIFY  apps/pwa/CHANGELOG.unreleased.md
-```
+**File map:**
+- Create: `apps/pwa/src/lib/alert-kinds.ts`
+- Create: `apps/pwa/tests/alert-kinds.test.ts`
+- Create: `apps/pwa/src/lib/alert-reads.ts`
+- Create: `apps/pwa/tests/alert-reads.test.ts`
+- Modify: `apps/pwa/src/hooks/useUnreadAlerts.ts`
+- Modify: `apps/pwa/src/routes/notifications.tsx`
+- Modify: `apps/pwa/src/routes/ticket.$id.tsx`
+- Create: `apps/pwa/src/lib/swipe.ts`
+- Create: `apps/pwa/tests/swipe.test.ts`
+- Create: `apps/pwa/src/routes/swipe-row.tsx`
+- Create: `apps/pwa/src/lib/pending-verify.ts`
+- Create: `apps/pwa/tests/pending-verify.test.ts`
+- Modify: `apps/pwa/src/lib/help-api.ts`
+- Modify: `apps/pwa/src/routes/tickets.tsx`
+- Modify: `apps/pwa/src/i18n/en.ts`
+- Modify: `apps/pwa/src/i18n/ms.ts`
+- Modify: `apps/pwa/src/styles.css`
+- Create: `apps/pwa/e2e/alerts-and-verify.spec.ts`
+- Modify: `apps/pwa/CHANGELOG.unreleased.md`
+
+## Tasks
 
 ### Task 1: Alert kinds and sections
 **Files:** `src/lib/alert-kinds.ts`, `tests/alert-kinds.test.ts`
@@ -218,13 +223,31 @@ MODIFY  apps/pwa/CHANGELOG.unreleased.md
 2. Run oxlint and vitest. Leave the type check to CI (no full tsc locally).
 3. `git commit -m "docs(pwa): changelog for alerts and verify swipe"`
 
-### Outside this plan: City Help web push (tapway/city-help-2.0)
+## Acceptance criteria
+- The bell badge counts only unread action alerts (approval requested, SLA breached, supervision requested, assigned, unrouted). Outcome alerts never add to it.
+- Read state is per officer: reading a team or role alert clears it for that officer only, on that phone.
+- Mark All as Read clears the badge, team and role alerts included.
+- Opening a ticket marks that ticket's alerts as read.
+- The Alerts list is split into Today and Earlier, action alerts first in each.
+- Swiping an alert left marks it read; swiping right marks it unread.
+- For an Operator in the Verify stage, swipe right confirms the ticket (second-level) and swipe left voids it with the reason "False positive".
+- A verify swipe shows Undo for 5 seconds, and nothing is sent to City Help until the 5 seconds pass.
+- Verify rows show the detection image, or no image when there is none.
+- No swipe actions for other roles or other stages.
+- English and Malay labels for every new text.
+
+## Test plan
+- Unit tests: alert kinds and Today/Earlier sections.
+- Unit tests: read store, per officer, capped at 500 ids.
+- Unit tests: swipe threshold and screen-edge guard.
+- Unit tests: 5 s hold, Undo, and a failed send.
+- Playwright with a mocked API: badge count, Mark All as Read, alert swipe read and unread, confirm swipe, void swipe then Undo.
+- oxlint clean on changed files; Vitest and the Playwright spec pass.
+- Phone check on the test site, by the user.
+
+## Out of scope: City Help web push (tapway/city-help-2.0)
 - **Issue:** one City Help issue, "Bring back Web Push for City OS Mobile action alerts", drafted in `projects/city-os-mobile/` and shown to the user before posting.
 - **Background:** City Help removed its Web Push on 24 Nov (#307) because no app called it. City OS Mobile now calls `/api/v1/push/public-key`, `/push/subscriptions` and `/push/subscriptions/refresh`.
 - **Scope:** push only for the 5 action kinds, with VAPID keys on DBKL.
 - **Earlier design:** `docs/plans/2026-11-02-mobile-web-push-notifications.md`.
 - **On the phone:** once push exists, tapping a notification opens the ticket, and Task 5 clears its alerts. No extra app work.
-
-### Docs routing
-- CodeMAX: not checked for this repo, so this plan is repo docs only.
-- No wiki pages.
