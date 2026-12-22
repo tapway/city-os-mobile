@@ -49,6 +49,7 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
       MINIO_BUCKET: ${MINIO_BUCKET:-city-help}
+      MINIO_REGION: ${MINIO_REGION:-us-east-1}
       MINIO_SECURE: ${MINIO_SECURE:-false}
     # To join an existing docker network (e.g. City Help's "deploy_default") so
     # CITY_HELP_API_URL / KEYCLOAK_URL can use container names, add the override
