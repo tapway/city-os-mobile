@@ -109,7 +109,7 @@ describe('PasswordLoginFields markup', () => {
 
   it('shows the error inline as an alert', () => {
     const html = render({ busy: false, error: 'login.error.401' });
-    expect(html).toMatch(/role="alert"[^>]*>[^<]*incorrect username or password/);
+    expect(html).toMatch(/role="alert"[^>]*>[^<]*wrong username or password/);
   });
 
   it('disables the form and says so while busy', () => {

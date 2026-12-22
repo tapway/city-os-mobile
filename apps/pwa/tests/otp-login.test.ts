@@ -205,6 +205,6 @@ describe('code page markup', () => {
   });
 
   it('shows the error as an alert', () => {
-    expect(render(true, 'login.error.401code')).toMatch(/role="alert"[^>]*>[^<]*username, password or code is wrong/);
+    expect(render(true, 'login.error.401code')).toMatch(/role="alert"[^>]*>[^<]*wrong username, password or code/);
   });
 });
