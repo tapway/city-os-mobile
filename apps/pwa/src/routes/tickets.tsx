@@ -1,8 +1,7 @@
-import { placeLabel } from '../lib/ticket-text';
 import { useQueries } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { BadgeCheck, CheckCircle2, ChevronDown, CircleDot, Clock, Inbox, Loader, MapPin, Search, SearchX } from 'lucide-react';
+import { ChevronDown, Inbox, Search, SearchX } from 'lucide-react';
 import {
   Actions, ActionsButton, ActionsGroup, ActionsLabel, Block, Button, Chip, List, ListInput, ListItem, Segmented, SegmentedButton,
 } from 'konsta/react';
@@ -13,20 +12,11 @@ import { filterTestId, resolveDefaultView, type DefaultView } from '../lib/ticke
 import { INBOXES, inboxRoles, type InboxRole } from '../lib/work-inbox';
 import { lastWorkRole, rememberWorkRole } from '../lib/map-pins';
 import { TIME_RANGES, inRange, type TimeRange } from '../lib/time-range';
-import { slaInfo } from '../lib/sla-text';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useLang } from '../i18n/react';
-import { statusLabel } from '../i18n/labels';
+import { ticketRowParts } from './ticket-row';
 
-const STATUS_STYLE: Record<string, [string, typeof CircleDot]> = {
-  OPEN: ['st-new', CircleDot],
-  VERIFIED: ['st-new', CircleDot],
-  ASSIGNED: ['st-new', CheckCircle2],
-  IN_PROGRESS: ['st-progress', Loader],
-  RESOLVED: ['st-done', CheckCircle2],
-  CLOSED: ['st-done', BadgeCheck],
-};
 
 const SELECTED_CHIP = {
   fillBgMaterial: 'bg-md-light-secondary-container dark:bg-md-dark-secondary-container',
@@ -261,8 +251,6 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
       {!isLoading && tickets.length > 0 && (
         <List dividers className="!my-0">
           {tickets.map((ticket) => {
-            const [statusClass, StatusIcon] = STATUS_STYLE[ticket.status] ?? ['st-new', CircleDot];
-            const sla = slaInfo(ticket.sla_deadline, ticket.status, now);
             return (
               <ListItem
                 key={ticket.id}
@@ -271,33 +259,7 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
                 // Konsta types this as a tag name, but it renders any component.
                 linkComponent={Link as unknown as string}
                 linkProps={{ to: '/tickets/$id', params: { id: ticket.ticket_uid }, search: { as: role }, 'data-testid': 'ticket-card' }}
-                title={<span className="line-clamp-2 whitespace-normal text-[17px] font-medium leading-snug">{ticket.title}</span>}
-                subtitle={
-                  placeLabel(ticket.location_desc) ? (
-                    <span className="inline-flex items-center gap-1 whitespace-normal ink-muted">
-                      <MapPin size={14} aria-hidden="true" />
-                      {placeLabel(ticket.location_desc)}
-                    </span>
-                  ) : undefined
-                }
-                text={
-                  <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className={`chip-status ${statusClass}`}>
-                      <StatusIcon size={14} aria-hidden="true" />
-                      {statusLabel(ticket.status, lang)}
-                    </span>
-                    {sla && (
-                      <span className={`inline-flex items-center gap-1 text-sm ${sla.late ? 'ink-bad font-medium' : 'ink-muted'}`}>
-                        <Clock size={14} aria-hidden="true" />
-                        {t(sla.late ? 'sla.overdue' : 'sla.dueIn', { span: sla.span })}
-                      </span>
-                    )}
-                    {role !== 'engineer' && (
-                      <span className="text-sm ink-muted">{ticket.assigned_to ?? t('work.notAssigned')}</span>
-                    )}
-                    <span className="num ml-auto text-sm ink-muted">{ticket.ticket_uid}</span>
-                  </span>
-                }
+                {...ticketRowParts({ ticket, now, t, lang })}
               />
             );
           })}
