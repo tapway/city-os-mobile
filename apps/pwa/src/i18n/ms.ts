@@ -306,6 +306,8 @@ export const ms: Record<MessageKey, string> = {
   'create.selectType': '— Pilih Jenis —',
   'create.groupOther': 'Lain-lain',
   'create.typesError': 'Jenis insiden tidak dapat dimuatkan: {message}',
+  'create.dedup': 'Sudah Dilaporkan Berhampiran: {title}, {distance} m dari sini',
+  'create.dedupView': 'Lihat',
   'create.urgency': 'Keutamaan',
   'create.photo': 'Foto Bukti',
   'create.capture': 'Ambil Foto',

@@ -1,9 +1,9 @@
 import { useState, type ChangeEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { MapPin, Camera, X } from 'lucide-react';
+import { MapPin, Camera, X, Copy } from 'lucide-react';
 import { Block, BlockTitle, Button, List, ListInput, NavbarBackLink, Segmented, SegmentedButton } from 'konsta/react';
-import { createTicket, listIncidentTypes, uploadImage, type IncidentType } from '../lib/help-api';
+import { createTicket, dedupCheck, listIncidentTypes, uploadImage, type IncidentType } from '../lib/help-api';
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useLang } from '../i18n/react';
@@ -11,6 +11,8 @@ import { problemReport } from '../lib/app-info';
 import { incidentTypeLabel, incidentGroupLabel } from '../i18n/labels';
 import { MsgError, msgOf, type Msg, type MessageKey } from '../i18n';
 import { formatCoords } from '../lib/coords';
+import { dedupKey, nearbyDuplicate } from '../lib/dedup-nearby';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
 const URGENCY_KEYS: Record<'low' | 'medium' | 'high' | 'critical', MessageKey> = {
   low: 'priority.LOW',
@@ -49,6 +51,19 @@ export function CreateTicketPage() {
     queryKey: ['incident-types'],
     queryFn: listIncidentTypes,
   });
+
+  // Warn about an existing ticket nearby. Debounced; a failed check shows nothing and never blocks Submit.
+  const check = dedupKey(incidentTypeCode, geo.lat, geo.lng);
+  const checkId = check ? `${check.code}|${check.lat}|${check.lng}` : '';
+  const settledId = useDebouncedValue(checkId, 500);
+  const { data: dedup } = useQuery({
+    queryKey: ['dedup', settledId],
+    queryFn: () => dedupCheck(check!.lat, check!.lng, check!.code),
+    enabled: !!check && settledId === checkId && online,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const duplicate = check && settledId === checkId ? nearbyDuplicate(dedup) : null;
 
   const groupedTypes = (incidentTypes || []).reduce<Record<string, IncidentType[]>>((acc, it) => {
     const group = it.group_type || '';
@@ -176,6 +191,25 @@ export function CreateTicketPage() {
           ))}
         </ListInput>
       </List>
+      {duplicate && (
+        <Block strong inset role="status" data-testid="dedup-warning" className="flex items-center justify-between gap-3">
+          <span className="inline-flex items-start gap-2 text-sm">
+            <Copy size={18} aria-hidden="true" className="ink-warn mt-0.5 shrink-0" />
+            {t('create.dedup', { title: duplicate.title || duplicate.ticket_uid, distance: Math.round(duplicate.distance_m) })}
+          </span>
+          <Button
+            inline
+            tonal
+            small
+            rounded
+            className="!h-11 shrink-0 !px-4"
+            data-testid="dedup-view"
+            onClick={() => navigate({ to: '/tickets/$id', params: { id: duplicate.ticket_uid } })}
+          >
+            {t('create.dedupView')}
+          </Button>
+        </Block>
+      )}
       {typesError && (
         <p role="alert" className="mx-4 text-sm" style={{ color: 'var(--danger)' }}>
           {t('create.typesError', { message: (typesError as Error).message })}

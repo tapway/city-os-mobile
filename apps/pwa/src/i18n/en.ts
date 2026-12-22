@@ -315,6 +315,8 @@ export const en = {
   'create.selectType': '— Select Type —',
   'create.groupOther': 'Other',
   'create.typesError': 'Could not load incident types: {message}',
+  'create.dedup': 'Already Reported Nearby: {title}, {distance} m away',
+  'create.dedupView': 'View',
   'create.urgency': 'Priority',
   'create.photo': 'Photo Evidence',
   'create.capture': 'Capture Photo',
