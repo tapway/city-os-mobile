@@ -60,3 +60,28 @@ describe('service worker + registration source (M6)', () => {
     expect(pkg.devDependencies['workbox-window']).toBeTruthy();
   });
 });
+
+describe('web app manifest shortcuts', () => {
+  it('manifestShortcuts_noRemovedAttendancePage', () => {
+    const manifest = pwaOptions.manifest as { shortcuts?: { url: string }[] };
+    expect(manifest.shortcuts?.map((s) => s.url)).toEqual(['/tickets']);
+  });
+});
+
+describe('app icons', () => {
+  // The first icons were blank squares; phones and Cloudflare cache icon URLs for hours,
+  // so the real icon lives at new names a cached blank copy cannot answer for.
+  const OLD = ['/icons/192.png', '/icons/512.png', '/icons/maskable-512.png', '/icons/apple-touch-icon.png', '/icons/icon.svg'];
+  const html = readFileSync(resolve(__dirname, '../index.html'), 'utf8');
+  const manifest = pwaOptions.manifest as { icons: { src: string }[] };
+  const linked = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map((m) => m[1]!);
+
+  it('appIcons_useNewNames_thatExistInPublic', () => {
+    const srcs = [...manifest.icons.map((i) => i.src), ...linked];
+    expect(srcs.length).toBeGreaterThan(3);
+    for (const src of srcs) {
+      expect(OLD, src).not.toContain(src);
+      expect(() => readFileSync(resolve(__dirname, '../public' + src)), src).not.toThrow();
+    }
+  });
+});

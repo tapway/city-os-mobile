@@ -150,3 +150,32 @@ test('Undo after two quick swipes brings both rows back and sends nothing', asyn
   await page.waitForTimeout(6000);
   expect(actions).toEqual([]);
 });
+
+test('Work rows are all the same height, with the number on the status line', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await stubSession(page, ['handling_staff']);
+  await page.route('**/api/v1/notifications?*', (r) => json(r, { items: [], unread_count: 0 }));
+  const soon = (h: number) => new Date(Date.now() + h * 3_600_000 + 23 * 60_000).toISOString();
+  const base = { ...VERIFY_TICKET, workflow_state: 'assigned', image_urls: [], assigned_to: 'A Very Long Officer Name Bin Abdullah' };
+  const items = [
+    { ...base, id: 1, ticket_uid: 'CH-2026-01665', title: 'AI Detection: Pothole Detection', location_desc: 'Camera: e1680aa0b1c2d3e4f5a6b7c8d9e0f1a2', sla_deadline: soon(22) },
+    { ...base, id: 2, ticket_uid: 'CH-2026-01663', title: 'AI Detection: Pothole Detection', location_desc: 'Camera: TF_909_132 JALAN PUCHONG BATU 5 ARAH KUALA LUMPUR', sla_deadline: soon(21) },
+    { ...base, id: 3, ticket_uid: 'CH-2026-01661', title: 'A very long reported title that would wrap onto a second line on a phone', location_desc: null, sla_deadline: soon(-2) },
+    { ...base, id: 4, ticket_uid: 'CH-2026-01660', title: 'Flood', status: 'IN_PROGRESS', location_desc: null, sla_deadline: null },
+  ];
+  await page.route('**/api/v1/events?*', (r) => json(r, { items, total: items.length, limit: 50, offset: 0 }));
+
+  await page.goto(APP + '/tickets');
+  const rows = page.getByTestId('ticket-card');
+  await expect(rows).toHaveCount(4);
+  const heights = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+  expect(new Set(heights).size, `row heights ${heights.join(', ')}`).toBe(1);
+  await expect(page.getByText('A Very Long Officer Name')).toHaveCount(0);
+
+  // The number sits on the status line, at the row's right.
+  for (const uid of ['CH-2026-01665', 'CH-2026-01661']) {
+    const num = (await page.getByText(uid, { exact: true }).boundingBox())!;
+    const chip = (await rows.filter({ hasText: uid }).locator('.chip-status').boundingBox())!;
+    expect(Math.abs(num.y + num.height / 2 - (chip.y + chip.height / 2))).toBeLessThan(4);
+  }
+});

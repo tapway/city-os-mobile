@@ -12,7 +12,7 @@ const ticket = (over: Partial<TicketListItem> = {}): TicketListItem => ({
 } as TicketListItem);
 
 const render = (tk: TicketListItem, online = true) =>
-  renderToStaticMarkup(createElement(VerifyRow, { ticket: tk, role: 'operator', online, now: new Date(2026, 11, 22), onOpen: () => {}, onSwipe: () => {} }));
+  renderToStaticMarkup(createElement(VerifyRow, { ticket: tk, online, now: new Date(2026, 11, 22), onOpen: () => {}, onSwipe: () => {} }));
 
 describe('VerifyRow', () => {
   it('verifyRow_showsDetectionImage_whenImageUrls', () => {
@@ -34,10 +34,10 @@ describe('VerifyRow', () => {
 });
 
 describe('VerifyRow keeps the normal row', () => {
-  it('verifyRow_showsStatusSlaAssigneeAndNumber_likeOtherRows', () => {
+  it('verifyRow_showsStatusSlaAndNumber_likeOtherRows', () => {
     const html = render(ticket({ status: 'OPEN', assigned_to: 'Ali', sla_deadline: new Date(2026, 11, 23).toISOString() }));
     expect(html).toContain('chip-status');
-    expect(html).toContain('Ali');
+    expect(html).not.toContain('Ali');
     expect(html).toContain('CH-1');
     expect(html).toMatch(/Due in|Overdue/);
   });

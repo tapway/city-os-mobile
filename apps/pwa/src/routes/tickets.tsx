@@ -262,7 +262,6 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
                 <VerifyRow
                   key={ticket.id}
                   ticket={ticket}
-                  role={role}
                   now={now}
                   online={online}
                   onOpen={() => void navigate({ to: '/tickets/$id', params: { id: ticket.ticket_uid }, search: { as: role } })}
@@ -278,7 +277,7 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
                 // Konsta types this as a tag name, but it renders any component.
                 linkComponent={Link as unknown as string}
                 linkProps={{ to: '/tickets/$id', params: { id: ticket.ticket_uid }, search: { as: role }, 'data-testid': 'ticket-card' }}
-                {...ticketRowParts({ ticket, role, now, t, lang })}
+                {...ticketRowParts({ ticket, now, t, lang })}
               />
             );
           })}

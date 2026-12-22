@@ -21,14 +21,13 @@ export function canVerifySwipe(role: InboxRole, ticket: TicketListItem): boolean
 
 export interface VerifyRowProps {
   ticket: TicketListItem;
-  role: InboxRole;
   online: boolean;
   now: Date;
   onOpen: () => void;
   onSwipe: (side: SwipeSide) => void;
 }
 
-export function VerifyRow({ ticket, role, online, now, onOpen, onSwipe }: VerifyRowProps) {
+export function VerifyRow({ ticket, online, now, onOpen, onSwipe }: VerifyRowProps) {
   const { t, lang } = useLang();
   const image = ticket.image_urls?.[0];
   return (
@@ -53,7 +52,7 @@ export function VerifyRow({ ticket, role, online, now, onOpen, onSwipe }: Verify
               className="h-14 w-14 shrink-0 rounded-lg object-cover"
             />
           ) : undefined}
-          {...ticketRowParts({ ticket, role, now, t, lang })}
+          {...ticketRowParts({ ticket, now, t, lang })}
         />
       </SwipeRow>
     </li>
