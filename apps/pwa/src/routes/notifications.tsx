@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { Bell, CheckCheck } from 'lucide-react';
-import { Block, Button, List, ListItem } from 'konsta/react';
+import { Block, Button } from 'konsta/react';
 import {
   listNotifications, markAllRead, markRead,
   type NotificationItem, type NotificationPage,
 } from '../lib/notifications-api';
+import { alertSections } from '../lib/alert-kinds';
+import { isRead, markRead as markReadHere, unreadActionCount } from '../lib/alert-reads';
+import { getSessionUser } from '../lib/auth';
+import { AlertList } from './alert-list';
 import {
   currentSubscription, disableDeviceAlerts, enableDeviceAlerts, getPushConfig,
 } from '../lib/push-api';
 import { canEnable, pushState, PUSH_STATE_KEY, type PushEnv, type PushState } from '../lib/push-state';
-import { formatDateTime } from '../i18n/format';
 import { useLang } from '../i18n/react';
 import { ALERTS_CHANGED, useUnreadAlerts, notifyAlertsChanged } from '../hooks/useUnreadAlerts';
 
@@ -33,10 +36,15 @@ function deviceEnv(serverEnabled: boolean, subscribed: boolean): PushEnv {
 }
 
 export function NotificationsPage() {
-  const { t, lang } = useLang();
+  const { t } = useLang();
+  const navigate = useNavigate();
   // The header already polls; a second poller on this screen doubled the traffic.
   // Read receipts announce themselves so every mounted bell refreshes once.
   useUnreadAlerts(false);
+  const user = getSessionUser()?.username;
+  // Bumped after a local read change so the list re-reads the store.
+  const [, setReadVersion] = useState(0);
+  const readChanged = () => { setReadVersion((v) => v + 1); notifyAlertsChanged(); };
   const [page, setPage] = useState<NotificationPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,30 +90,19 @@ export function NotificationsPage() {
     return () => { alive = false; };
   }, []);
 
-  const open = async (item: NotificationItem) => {
-    if (!item.read_at) {
-      try {
-        await markRead(item.id);
-        setPage((p) => p && {
-          ...p,
-          items: p.items.map((i) => (i.id === item.id ? { ...i, read_at: new Date().toISOString() } : i)),
-          unread_count: Math.max(0, p.unread_count - 1),
-        });
-        notifyAlertsChanged();
-      } catch {
-        // Opening the ticket matters more than the read receipt; the bell catches up later.
-      }
-    }
+  // Read state is this officer's, kept on the phone (alert-reads.ts). City Help
+  // is told too, so the web bell agrees for alerts addressed to this officer.
+  const open = (item: NotificationItem) => {
+    markReadHere(user, [item.id]);
+    if (!item.read_at) markRead(item.id).catch(() => {});
+    readChanged();
+    if (item.ticket_uid) void navigate({ to: '/tickets/$id', params: { id: item.ticket_uid } });
   };
 
-  const readAll = async () => {
-    try {
-      await markAllRead();
-      setPage((p) => p && { items: p.items.map((i) => ({ ...i, read_at: i.read_at ?? new Date().toISOString() })), unread_count: 0 });
-      notifyAlertsChanged();
-    } catch {
-      setError(t('err.server'));
-    }
+  const readAll = () => {
+    markReadHere(user, page?.items.map((i) => i.id) ?? []);
+    markAllRead().catch(() => {});
+    readChanged();
   };
 
   const toggleAlerts = async () => {
@@ -126,47 +123,11 @@ export function NotificationsPage() {
     }
   };
 
-  const unread = page?.unread_count ?? 0;
+  const items = page?.items ?? [];
+  const unread = unreadActionCount(user, items);
+  const anyUnread = items.some((i) => !isRead(user, i));
+  const sections = useMemo(() => alertSections(items, new Date()), [items]);
   const stateLabel = useMemo(() => (state ? t(PUSH_STATE_KEY[state]) : ''), [state, t]);
-
-  const row = (item: NotificationItem) => {
-    const langTitle = lang === 'ms' ? (item.title_bm || item.title_en) : (item.title_en || item.title_bm);
-    const langBody = lang === 'ms' ? (item.body_bm || item.body_en) : (item.body_en || item.body_bm);
-    const testId = item.read_at ? 'notification-item' : 'notification-item-unread';
-    const title = (
-      <div className="whitespace-normal font-normal">
-        <div className="flex items-center gap-2">
-          {!item.read_at && <span aria-hidden="true" data-testid="notification-unread-dot" className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />}
-          <span className="font-semibold">{langTitle || item.kind}</span>
-        </div>
-        {langBody && <div className="mt-1 text-[15px] opacity-70">{langBody}</div>}
-        <div className="mt-1 text-sm opacity-50">{formatDateTime(item.created_at, lang)}</div>
-      </div>
-    );
-    return (
-      <ListItem
-        key={item.id}
-        link
-        chevron={false}
-        innerClassName="!py-3"
-        titleWrapClassName="!block"
-        title={title}
-        {...(item.ticket_uid
-          ? {
-              // Konsta types this as a tag name, but it renders any component.
-              linkComponent: Link as unknown as string,
-              linkProps: {
-                to: '/tickets/$id',
-                params: { id: item.ticket_uid },
-                'data-testid': testId,
-                'aria-label': t('alerts.openTicket', { uid: item.ticket_uid }),
-                onClick: () => void open(item),
-              },
-            }
-          : { linkComponent: 'button', linkProps: { type: 'button', 'data-testid': testId, onClick: () => void open(item) } })}
-      />
-    );
-  };
 
   return (
     <div className="pb-4" data-testid="notifications-page">
@@ -179,8 +140,8 @@ export function NotificationsPage() {
             </div>
           )}
         </div>
-        {unread > 0 && (
-          <Button rounded tonal small inline data-testid="alerts-mark-all" onClick={() => void readAll()} className="!h-11 shrink-0 gap-1.5 !px-4">
+        {anyUnread && (
+          <Button rounded tonal small inline data-testid="alerts-mark-all" onClick={readAll} className="!h-11 shrink-0 gap-1.5 !px-4">
             <CheckCheck size={16} aria-hidden="true" />
             {t('alerts.markAll')}
           </Button>
@@ -191,7 +152,7 @@ export function NotificationsPage() {
       {loading && !page && <Block><p className="text-sm opacity-60">{t('tickets.loading')}</p></Block>}
       {page && page.items.length === 0 && <Block><p className="text-sm opacity-60">{t('alerts.empty')}</p></Block>}
 
-      {!!page?.items.length && <List strong inset>{page.items.map(row)}</List>}
+      {items.length > 0 && <AlertList sections={sections} isRead={(i) => isRead(user, i)} onOpen={open} />}
 
       <Block strong inset aria-labelledby="device-alerts-title" component="section">
         <div className="flex items-center gap-2">
