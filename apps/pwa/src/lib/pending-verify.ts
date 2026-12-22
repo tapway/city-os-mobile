@@ -9,19 +9,29 @@ export interface PendingVerifyOptions {
   delayMs?: number;
   onDone: (uid: string, action: VerifyAction) => void;
   onError: (uid: string, action: VerifyAction, error: unknown) => void;
+  /** Called with the number still held, after every add, undo and send. */
+  onChange?: (held: number) => void;
 }
 
-export function createPendingVerify({ send, delayMs = 5000, onDone, onError }: PendingVerifyOptions) {
+export function createPendingVerify({ send, delayMs = 5000, onDone, onError, onChange }: PendingVerifyOptions) {
   const held = new Map<string, { action: VerifyAction; timer: ReturnType<typeof setTimeout> }>();
 
-  const fire = (uid: string) => {
+  /** Drops a held item without sending it; false once it has been sent. */
+  const drop = (uid: string): boolean => {
     const entry = held.get(uid);
-    if (!entry) return;
+    if (!entry) return false;
     clearTimeout(entry.timer);
     held.delete(uid);
-    send(uid, entry.action).then(
-      () => onDone(uid, entry.action),
-      (error: unknown) => onError(uid, entry.action, error),
+    return true;
+  };
+
+  const fire = (uid: string) => {
+    const action = held.get(uid)?.action;
+    if (!action || !drop(uid)) return;
+    onChange?.(held.size);
+    send(uid, action).then(
+      () => onDone(uid, action),
+      (error: unknown) => onError(uid, action, error),
     );
   };
 
@@ -29,12 +39,19 @@ export function createPendingVerify({ send, delayMs = 5000, onDone, onError }: P
     add(uid: string, action: VerifyAction) {
       if (held.has(uid)) return;
       held.set(uid, { action, timer: setTimeout(() => fire(uid), delayMs) });
+      onChange?.(held.size);
     },
-    undo(uid: string) {
-      const entry = held.get(uid);
-      if (!entry) return;
-      clearTimeout(entry.timer);
-      held.delete(uid);
+    undo(uid: string): boolean {
+      const undone = drop(uid);
+      if (undone) onChange?.(held.size);
+      return undone;
+    },
+    /** Undoes everything still held and returns those ticket uids. */
+    undoAll(): string[] {
+      const uids = [...held.keys()];
+      for (const uid of uids) drop(uid);
+      if (uids.length) onChange?.(0);
+      return uids;
     },
     flush() {
       for (const uid of held.keys()) fire(uid);

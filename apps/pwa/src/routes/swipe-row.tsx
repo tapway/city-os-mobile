@@ -7,7 +7,7 @@
  * a swipe never also opens the row.
  */
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { swipeOutcome, type SwipeSide } from '../lib/swipe';
+import { inEdgeGuard, swipeOutcome, type SwipeSide } from '../lib/swipe';
 
 export interface SwipeAction {
   label: string;
@@ -32,7 +32,8 @@ export function SwipeRow({ left, right, onSwipe, disabled, children }: SwipeRowP
   const reset = () => { start.current = null; setDx(0); };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (disabled || e.button !== 0) return;
+    // A drag from either screen edge is the phone's back gesture: the row stays put.
+    if (disabled || e.button !== 0 || inEdgeGuard(e.clientX, window.innerWidth)) return;
     start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     dragged.current = false;
   };
@@ -51,7 +52,7 @@ export function SwipeRow({ left, right, onSwipe, disabled, children }: SwipeRowP
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = start.current;
     if (!s || s.id !== e.pointerId) return;
-    const side = swipeOutcome({ dx: e.clientX - s.x, dy: e.clientY - s.y, width: e.currentTarget.offsetWidth, startX: s.x });
+    const side = swipeOutcome({ dx: e.clientX - s.x, dy: e.clientY - s.y, width: e.currentTarget.offsetWidth, viewport: window.innerWidth, startX: s.x });
     reset();
     if ((side === 'left' && left) || (side === 'right' && right)) onSwipe(side);
   };

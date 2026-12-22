@@ -324,14 +324,14 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
       <Toast
         opened={!!verify.toast}
         className="verify-toast"
-        button={verify.toast?.kind === 'held' ? (
+        button={verify.toast === 'held' ? (
           <Button clear inline small data-testid="verify-undo" onClick={verify.undo}>{t('verify.undo')}</Button>
         ) : undefined}
       >
         <span role="status">
-          {verify.toast?.kind === 'failed'
+          {verify.toast === 'failed'
             ? t('verify.failed')
-            : verify.toast?.action === 'confirm' ? t('verify.confirmed') : t('verify.voided')}
+            : verify.lastAction === 'confirm' ? t('verify.confirmed') : t('verify.voided')}
         </span>
       </Toast>
 
@@ -352,61 +352,70 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
   );
 }
 
-type VerifyToast = { kind: 'held'; uid: string; action: VerifyAction } | { kind: 'failed'; action?: undefined };
-
 /**
  * Operator verify swipes: the row hides at once, the action is held 5 s for
- * Undo, then sent. A failed send brings the row back. Leaving the screen sends
+ * Undo, then sent. Undo reverses every swipe still held. A failed send brings
+ * the row back. Leaving the screen, or the app going to the background, sends
  * whatever is still held.
  */
 function useVerifySwipes(onSent: () => void) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  const [toast, setToast] = useState<VerifyToast | null>(null);
+  const [held, setHeld] = useState(0);
+  const [lastAction, setLastAction] = useState<VerifyAction>('confirm');
+  const [failed, setFailed] = useState(false);
   const onSentRef = useRef(onSent);
   onSentRef.current = onSent;
 
-  const show = (uid: string, on: boolean) =>
+  const show = (uids: string[], hide: boolean) =>
     setHidden((prev) => {
       const next = new Set(prev);
-      if (on) next.add(uid); else next.delete(uid);
+      for (const uid of uids) if (hide) next.add(uid); else next.delete(uid);
       return next;
     });
 
   const [pending] = useState(() =>
     createPendingVerify({
       send: verifyTicket,
-      onDone: (uid) => {
-        setToast((cur) => (cur?.kind === 'held' && cur.uid === uid ? null : cur));
-        onSentRef.current();
-      },
+      onChange: setHeld,
+      onDone: () => onSentRef.current(),
       onError: (uid) => {
-        show(uid, false);
-        setToast({ kind: 'failed' });
+        show([uid], false);
+        setFailed(true);
       },
     }),
   );
 
-  useEffect(() => () => pending.flush(), [pending]);
+  useEffect(() => {
+    const onHidden = () => { if (document.visibilityState === 'hidden') pending.flush(); };
+    const onPageHide = () => pending.flush();
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', onPageHide);
+      pending.flush();
+    };
+  }, [pending]);
 
   useEffect(() => {
-    if (toast?.kind !== 'failed') return;
-    const timer = window.setTimeout(() => setToast(null), 4000);
+    if (!failed) return;
+    const timer = window.setTimeout(() => setFailed(false), 4000);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [failed]);
 
   return {
     hidden,
-    toast,
+    /** Undo is offered only while something is still held, so it can never race a send. */
+    toast: held > 0 ? ('held' as const) : failed ? ('failed' as const) : null,
+    lastAction,
     swipe(uid: string, action: VerifyAction) {
-      show(uid, true);
+      show([uid], true);
+      setLastAction(action);
+      setFailed(false);
       pending.add(uid, action);
-      setToast({ kind: 'held', uid, action });
     },
     undo() {
-      if (toast?.kind !== 'held') return;
-      pending.undo(toast.uid);
-      show(toast.uid, false);
-      setToast(null);
+      show(pending.undoAll(), false);
     },
   };
 }

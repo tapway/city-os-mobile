@@ -45,8 +45,8 @@ const VERIFY_TICKET = {
   work_stage: 'verify', image_urls: ['/storage/detections/101.png'],
 };
 
-async function stubVerifyInbox(page: Page) {
-  await page.route('**/api/v1/events?*', (r) => json(r, { items: [VERIFY_TICKET], total: 1, limit: 50, offset: 0 }));
+async function stubVerifyInbox(page: Page, items = [VERIFY_TICKET]) {
+  await page.route('**/api/v1/events?*', (r) => json(r, { items, total: items.length, limit: 50, offset: 0 }));
   await page.route('**/storage/detections/101.png', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
   await page.route('**/api/v1/notifications?*', (r) => json(r, { items: [], unread_count: 0 }));
   const actions: string[] = [];
@@ -129,6 +129,23 @@ test('operator swipes left then Undo: nothing is sent and the row returns', asyn
   await swipe(page, row, 'left');
   await page.getByTestId('verify-undo').click();
   await expect(page.getByTestId('verify-row')).toBeVisible();
+  await page.waitForTimeout(6000);
+  expect(actions).toEqual([]);
+});
+
+test('Undo after two quick swipes brings both rows back and sends nothing', async ({ page }) => {
+  await stubSession(page, ['intake_officer']);
+  const second = { ...VERIFY_TICKET, id: 2, ticket_uid: 'CH-2026-00102', title: 'Fallen tree detected' };
+  const actions = await stubVerifyInbox(page, [VERIFY_TICKET, second]);
+  await page.goto(APP + '/tickets');
+  await expect(page.getByTestId('verify-row')).toHaveCount(2);
+
+  await swipe(page, page.getByTestId('verify-row').first(), 'right');
+  await expect(page.getByTestId('verify-row')).toHaveCount(1);
+  await swipe(page, page.getByTestId('verify-row').first(), 'left');
+  await expect(page.getByTestId('verify-row')).toHaveCount(0);
+  await page.getByTestId('verify-undo').click();
+  await expect(page.getByTestId('verify-row')).toHaveCount(2);
   await page.waitForTimeout(6000);
   expect(actions).toEqual([]);
 });

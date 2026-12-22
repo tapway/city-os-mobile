@@ -65,6 +65,41 @@ describe('pending verify', () => {
   });
 });
 
+describe('pending verify, after review', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('undo_afterSendStarted_returnsFalse', async () => {
+    const send = vi.fn(() => new Promise(() => {})); // never resolves: a slow network
+    const pending = createPendingVerify({ send, onDone: vi.fn(), onError: vi.fn() });
+    pending.add('T-1', 'confirm');
+    expect(pending.undo('T-1')).toBe(true);
+    pending.add('T-1', 'confirm');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(pending.undo('T-1')).toBe(false);
+  });
+
+  it('undoAll_returnsEveryHeldUid_andNothingIsSent', async () => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    const pending = createPendingVerify({ send, onDone: vi.fn(), onError: vi.fn() });
+    pending.add('T-1', 'confirm');
+    pending.add('T-2', 'void');
+    expect(pending.undoAll().sort()).toEqual(['T-1', 'T-2']);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('onChange_reportsHeldCount_asItemsAreAddedSentAndUndone', async () => {
+    const onChange = vi.fn();
+    const pending = createPendingVerify({ send: vi.fn().mockResolvedValue(undefined), onDone: vi.fn(), onError: vi.fn(), onChange });
+    pending.add('T-1', 'confirm');
+    pending.add('T-2', 'void');
+    pending.undo('T-2');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(onChange.mock.calls.map((c) => c[0])).toEqual([1, 2, 1, 0]);
+  });
+});
+
 describe('verifyTicket', () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
