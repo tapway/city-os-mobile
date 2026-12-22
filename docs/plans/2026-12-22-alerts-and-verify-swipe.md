@@ -179,7 +179,7 @@ issue: 39
   - `verifyRow_showsDetectionImage_whenImageUrls`.
   - `verifyRow_noImage_whenEmpty`.
   - `verifyRow_swipeOnlyWhenOnline`.
-- `canVerifySwipe(role, ticket)` is true only for `operator` with `work_stage === 'verify'`.
+- `canVerifySwipe(role, ticket)` is true only for `operator` on a ticket with `workflow_state === 'intake'` and source `AI` (City Help's list has no `work_stage`; checked 23 Dec). The verify row keeps the normal row content (shared `ticket-row.tsx`).
 **Steps:**
 1. Write the tests.
 2. Run them; they fail.

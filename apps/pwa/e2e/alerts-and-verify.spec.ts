@@ -39,10 +39,10 @@ async function stubAlerts(page: Page) {
 }
 
 const VERIFY_TICKET = {
-  id: 1, ticket_uid: 'CH-2026-00101', title: 'Illegal dumping detected', status: 'OPEN', lane: null, source: 'ai',
+  id: 1, ticket_uid: 'CH-2026-00101', title: 'Illegal dumping detected', status: 'OPEN', lane: null, source: 'AI',
   department_id: null, incident_type_id: null, lat: null, lng: null, location_desc: 'Jalan Tun Razak',
   created_at: now, updated_at: now, assigned_to: null, sla_deadline: null, sla_breached: false,
-  work_stage: 'verify', image_urls: ['/storage/detections/101.png'],
+  workflow_state: 'intake', image_urls: ['/storage/detections/101.png'],
 };
 
 async function stubVerifyInbox(page: Page, items = [VERIFY_TICKET]) {

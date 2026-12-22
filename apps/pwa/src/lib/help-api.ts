@@ -37,9 +37,9 @@ export interface TicketListItem {
   sla_breached: boolean;
   /** City Help's SLA band for the list filter, e.g. `overdue` or `due_soon`. */
   sla_stage?: string | null;
-  /** Where the ticket sits in its workflow, e.g. `verify` for AI detections awaiting an Operator. */
-  work_stage?: string | null;
-  /** Evidence images; for an AI detection the first is the detection snapshot. */
+  /** Workflow state, e.g. `intake` for a new ticket waiting for the Operator to confirm. */
+  workflow_state?: string | null;
+  /** Evidence images; the first is an AI detection's snapshot. Not in City Help's list yet (only in detail). */
   image_urls?: string[] | null;
 }
 
