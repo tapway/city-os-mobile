@@ -64,6 +64,7 @@ MODIFY  apps/pwa/CHANGELOG.unreleased.md
 Run one test file with `pnpm -C apps/pwa exec vitest run tests/<file>`. Lint with `pnpm -C apps/pwa lint`. Never run a full `tsc`.
 
 ### Task 1: Check the City Help endpoints live (read only)
+Contract part done 21 Dec from the box's `/openapi.json`: every path and body below exists except `/api/v1/cameras/options` (#416). List items carry the SLA and assignee fields. Signed-in calls with real data are still open.
 **Files:** none (notes go in the PR description)
 **Success criteria:** each call below answers with the documented shape, or the mismatch is written down before Task 6.
 **Steps:**
@@ -130,7 +131,7 @@ Run one test file with `pnpm -C apps/pwa exec vitest run tests/<file>`. Lint wit
 1. Write the test `help-api: builds role requests`.
 2. Confirm it fails.
 3. Implement:
-   - `ListTicketsParams.stage?: 'intake' | 'dispatch' | 'handling' | 'review'` and `sort?: 'created' | 'sla'`.
+   - `ListTicketsParams.stage?: 'intake' | 'dispatch' | 'handling' | 'review'`, `sort?: 'created' | 'sla'`, `open?: boolean`, `sla_stage?: string` and `bbox?: string` (`west,south,east,north`).
    - On `TicketListItem`: `sla_deadline`, `sla_breached`, `sla_stage`, `assigned_to`.
    - `reviewTicket(uid, decision: 'approve' | 'reject', comments?)` → `POST /api/v1/events/{uid}/review`.
    - `nudgeTicket(uid, comments)` → `POST /api/v1/supervisions` with `{ ticket_uid, comments }`.
@@ -159,10 +160,10 @@ Run one test file with `pnpm -C apps/pwa exec vitest run tests/<file>`. Lint wit
      - Operator: Open (`stage: 'intake'`), Closed (`status: ['CLOSED']`).
      - Dispatcher: To Assign (`stage: 'dispatch'`), Assigned (`stage: 'handling'`).
      - Reviewer: To Review (`stage: 'review'`), Closed.
-     - Supervisor:
-       - Overdue: `stage: 'handling', sort: 'sla'`, keep `sla_breached`;
-       - Due Soon: keep `sla_stage === 'near'`;
-       - All Open.
+     - Supervisor (server filters, confirmed in the DBKL box's OpenAPI on 21 Dec):
+       - Overdue: `open: true, sla_stage: 'breached', sort: 'sla'`;
+       - Due Soon: `open: true, sla_stage: 'near', sort: 'sla'`;
+       - All Open: `open: true`.
    - `inboxRoles(roles: readonly string[] | undefined): InboxRole[]`.
 4. Confirm it passes.
 5. `git commit -m "feat(pwa): role inboxes for the Work tab"`
