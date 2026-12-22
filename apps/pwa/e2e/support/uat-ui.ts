@@ -35,6 +35,8 @@ export async function signIn(page: Page): Promise<void> {
   await user.fill('engineer');
   await page.locator('#login-password').fill(UAT_PW);
   await page.locator('form button[type="submit"]').click();
+  // Next opens the code page (issue #26); test accounts have no authenticator code.
+  await page.getByTestId('login-no-code').click();
   await page.waitForURL((u) => /\/tickets/.test(u.pathname), { timeout: 40_000 });
   await expect(page.getByTestId(ids.card).or(page.getByRole('navigation').first())).toBeVisible({ timeout: 30_000 });
 }

@@ -176,6 +176,57 @@ def test_upload_stores_under_prefix_and_returns_url(storage):
     assert (("city-help", body["key"])) in storage.objects
 
 
+def test_upload_works_when_the_account_cannot_touch_the_bucket_itself(storage):
+    """The object-store account is limited to the uploads prefix, so any bucket-level
+    call (exists, create) is refused. An upload must not need one."""
+
+    def refused(*args, **kwargs):
+        raise PermissionError("AccessDenied on the bucket")
+
+    storage.bucket_exists = refused
+    storage.make_bucket = refused
+    resp = client.post(
+        "/api/uploads",
+        files={"file": ("evidence.png", _png_bytes(), "image/png")},
+        data={"ticket_uid": "CH-2026-01204"},
+        headers={"Authorization": "Bearer test-token"},
+    )
+    assert resp.status_code == 200
+    assert (("city-help", resp.json()["key"])) in storage.objects
+
+
+def test_the_storage_client_is_given_a_region(monkeypatch):
+    """Without a region the client asks the bucket for its location first, a
+    bucket-level call the prefix-limited account is refused."""
+    import minio
+
+    seen = {}
+
+    class Capture:
+        def __init__(self, *args, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr(minio, "Minio", Capture)
+    uploads._storage()
+    assert seen.get("region") == "us-east-1"
+
+
+def test_the_storage_region_follows_the_setting(monkeypatch):
+    """A store set up with another region signs requests for that one."""
+    import minio
+
+    seen = {}
+
+    class Capture:
+        def __init__(self, *args, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr(minio, "Minio", Capture)
+    monkeypatch.setattr(settings, "minio_region", "eu-west-1")
+    uploads._storage()
+    assert seen["region"] == "eu-west-1"
+
+
 def test_upload_sanitises_ticket_uid_so_it_cannot_escape_the_prefix(storage):
     resp = client.post(
         "/api/uploads",
