@@ -94,6 +94,9 @@ const ticketDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/tickets/$id',
   component: TicketDetailPage,
+  // `as` = the Work inbox the ticket was opened from; it picks the role actions.
+  validateSearch: (search: Record<string, unknown>): { as?: string } =>
+    typeof search.as === 'string' ? { as: search.as } : {},
   beforeLoad: () => requireAuth({}),
 });
 

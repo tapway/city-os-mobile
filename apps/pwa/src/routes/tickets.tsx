@@ -265,7 +265,7 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
                 link
                 chevronMaterial={false}
                 linkComponent={Link}
-                linkProps={{ to: '/tickets/$id', params: { id: ticket.ticket_uid }, 'data-testid': 'ticket-card' }}
+                linkProps={{ to: '/tickets/$id', params: { id: ticket.ticket_uid }, search: { as: role }, 'data-testid': 'ticket-card' }}
                 title={<span className="line-clamp-2 whitespace-normal text-[17px] font-medium leading-snug">{ticket.title}</span>}
                 subtitle={
                   ticket.location_desc ? (

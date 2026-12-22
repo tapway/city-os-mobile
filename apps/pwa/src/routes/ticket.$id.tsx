@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { useParams, useNavigate } from '@tanstack/react-router';
+import { useParams, useNavigate, useSearch } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MapPin, Clock, AlertTriangle, Camera, X, Lock, AlertCircle } from 'lucide-react';
 import { Block, BlockTitle, Button, List, ListInput, ListItem, NavbarBackLink } from 'konsta/react';
@@ -26,6 +26,9 @@ import { MAX_NOTE_LENGTH, MAX_EVIDENCE_PHOTOS } from '../lib/help-api';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { EvidenceImage } from './evidence-image';
+import { RoleSheet, DONE_NOTICE } from './role-sheet';
+import { inboxRoles, type InboxRole } from '../lib/work-inbox';
+import { mainActions, type RoleActionId } from '../lib/role-actions';
 import { useLang } from '../i18n/react';
 import { statusLabel, stateLabel, eventLabel, anyStateLabel, sourceLabel } from '../i18n/labels';
 import { formatDateTime } from '../i18n/format';
@@ -57,6 +60,13 @@ export function TicketDetailPage() {
   imagesRef.current = images.length;
   const [formError, setFormError] = useState<Msg | null>(null);
   const [notice, setNotice] = useState<Msg | null>(null);
+  const [sheet, setSheet] = useState<RoleActionId | null>(null);
+  // The inbox the ticket was opened from (`?as=`), else the user's first; null = none of the five roles.
+  const { as } = useSearch({ strict: false }) as { as?: string };
+  const myInboxes = inboxRoles(getSessionUser()?.roles);
+  const inbox: InboxRole | null = myInboxes.find((r) => r === as) ?? myInboxes[0] ?? null;
+  // Engineers, and users without an inbox role (as before), get the field update form.
+  const fieldForm = inbox === 'engineer' || inbox === null;
 
   const { data: ticket, isLoading, error } = useQuery({
     queryKey: ['ticket', ticketUid],
@@ -238,7 +248,8 @@ export function TicketDetailPage() {
   const detail: TicketDetail = ticket;
   const locked = detail.is_locked === true;
   // A locked ticket accepts no field updates (the server would 409 every one).
-  const buttons = locked ? [] : actionButtons(detail.available_actions);
+  const buttons = locked || !fieldForm ? [] : actionButtons(detail.available_actions);
+  const roleActions = locked || fieldForm || !inbox ? [] : mainActions(inbox, detail).flatMap((a) => (a.kind === 'role' ? [a] : []));
   const deviceState = { online, gpsFresh: geo.isFresh, photos: images.length };
   const blockedReasons = buttons.flatMap((b) => {
     const missing = missingRequirements(b, deviceState);
@@ -457,7 +468,37 @@ export function TicketDetailPage() {
           )}
         </>
       )}
-
+      {/* Dispatch, review and supervision actions */}
+      {!fieldForm && (
+        <>
+          {notice && (
+            <Block className="!my-2"><p role="status" className="text-sm" style={{ color: 'var(--safe, #34d399)' }}>{tm(notice)}</p></Block>
+          )}
+          {roleActions.length > 0 && (
+            <Block inset className="flex flex-wrap gap-3">
+              {roleActions.map((a) => (
+                <div key={a.id} className="min-w-[40%] flex-1">
+                  <Button data-testid={a.testId} onClick={() => setSheet(a.id)} large rounded tonal={a.danger}>
+                    {t(a.labelKey)}
+                  </Button>
+                </div>
+              ))}
+            </Block>
+          )}
+          <RoleSheet
+            action={sheet}
+            ticket={detail}
+            onClose={() => setSheet(null)}
+            onDone={(id) => {
+              setSheet(null);
+              setNotice(msgOf(DONE_NOTICE[id]));
+              queryClient.invalidateQueries({ queryKey: ['ticket', ticketUid] });
+              queryClient.invalidateQueries({ queryKey: ['timeline', ticketUid] });
+              queryClient.invalidateQueries({ queryKey: ['tickets'] });
+            }}
+          />
+        </>
+      )}
 
       {/* Activity / comments */}
       <BlockTitle>
