@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TicketListItem } from '../src/lib/help-api';
-import { directionsHref, lastWorkRole, mapParams, pinTone, rememberWorkRole, toPins } from '../src/lib/map-pins';
+import { directionsHref, GROUP_PROPERTIES, groupRing, lastWorkRole, mapParams, pinsGeoJSON, pinTone, rememberWorkRole, toneCounts, toPins } from '../src/lib/map-pins';
 
 const now = new Date('2026-12-22T08:00:00Z');
 const ticket = (p: Partial<TicketListItem>): TicketListItem =>
@@ -44,5 +44,42 @@ describe('map pins', () => {
     rememberWorkRole('reviewer');
     expect(lastWorkRole(['engineer', 'reviewer'])).toBe('reviewer');
     expect(lastWorkRole(['engineer'])).toBeUndefined();
+  });
+});
+
+describe('grouped pins', () => {
+  const pins = toPins(
+    [
+      ticket({ id: 1, status: 'OPEN' }),
+      ticket({ id: 2, status: 'IN_PROGRESS' }),
+      ticket({ id: 3, status: 'OPEN', sla_deadline: '2026-12-01T00:00:00Z' }),
+      ticket({ id: 4, status: 'OPEN', sla_deadline: '2026-12-01T00:00:00Z' }),
+    ],
+    now,
+  );
+
+  it('toneCounts_mixedPins_countsEachStatus', () => {
+    expect(toneCounts(pins)).toEqual({ bad: 2, progress: 1, new: 1, done: 0 });
+  });
+
+  it('pinsGeoJSON_pins_carryIdAndToneForGrouping', () => {
+    const fc = pinsGeoJSON(pins);
+    expect(fc.type).toBe('FeatureCollection');
+    expect(fc.features[0]).toEqual({ type: 'Feature', geometry: { type: 'Point', coordinates: [101.7, 3.1] }, properties: { id: 1, tone: 'new' } });
+  });
+
+  it('groupRing_counts_overdueFirstInProportion', () => {
+    expect(groupRing({ bad: 2, progress: 1, new: 1, done: 0 })).toBe(
+      'conic-gradient(var(--bad-ink) 0% 50%, var(--warn-ink) 50% 75%, var(--new-ink) 75% 100%)',
+    );
+  });
+
+  it('groupRing_oneStatus_isAFullRing', () => {
+    expect(groupRing({ bad: 0, progress: 0, new: 3, done: 0 })).toBe('conic-gradient(var(--new-ink) 0% 100%)');
+  });
+
+  it('groupProperties_eachTone_summedByMapLibre', () => {
+    expect(GROUP_PROPERTIES.bad).toEqual(['+', ['case', ['==', ['get', 'tone'], 'bad'], 1, 0]]);
+    expect(Object.keys(GROUP_PROPERTIES).sort()).toEqual(['bad', 'done', 'new', 'progress']);
   });
 });

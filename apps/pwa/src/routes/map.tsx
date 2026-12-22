@@ -7,7 +7,7 @@ import { listTickets } from '../lib/help-api';
 import { getAccessToken, getSessionUser } from '../lib/auth';
 import { canCreateTickets } from '../lib/permissions';
 import { INBOXES, inboxRoles, type InboxRole } from '../lib/work-inbox';
-import { directionsHref, lastWorkRole, mapParams, pinTone, toPins, type Pin } from '../lib/map-pins';
+import { directionsHref, lastWorkRole, mapParams, pinTone, toneCounts, toPins, type Pin, type ToneCounts } from '../lib/map-pins';
 import { slaInfo } from '../lib/sla-text';
 import { placeLabel } from '../lib/ticket-text';
 import { useGeolocation } from '../hooks/useGeolocation';
@@ -36,10 +36,25 @@ export function MapPage() {
   const pins = useMemo(() => toPins(data?.items ?? [], now), [data, now]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const sel = pins.find((p) => p.ticket.id === selectedId) ?? null;
+  const counts = useMemo(() => toneCounts(pins), [pins]);
+  const [groupIds, setGroupIds] = useState<number[] | null>(null);
+  const group = groupIds ? pins.filter((p) => groupIds.includes(p.ticket.id)) : null;
+  const pick = useCallback((id: number | null) => {
+    setGroupIds(null);
+    setSelectedId(id);
+  }, []);
+  const showGroup = useCallback((ids: number[]) => {
+    setSelectedId(null);
+    setGroupIds(ids);
+  }, []);
 
   const labelFor = useCallback(
     (p: Pin) => `${p.ticket.title}, ${statusLabel(p.ticket.status, lang)}${p.tone === 'bad' ? `, ${t('map.overdue')}` : ''}`,
     [lang, t],
+  );
+  const groupLabelFor = useCallback(
+    (c: ToneCounts, total: number) => t('map.group', { count: total, overdue: c.bad }),
+    [t],
   );
 
   return (
@@ -52,15 +67,44 @@ export function MapPage() {
       </Block>
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <Suspense fallback={<div className="skeleton absolute inset-0" aria-label={t('map.loading')} role="img" />}>
-          <MapView pins={pins} me={me} selectedId={selectedId} onSelect={setSelectedId} labelFor={labelFor} meLabel={t('map.you')} />
+          <MapView pins={pins} me={me} selectedId={selectedId} onSelect={pick} onGroup={showGroup} labelFor={labelFor} groupLabelFor={groupLabelFor} meLabel={t('map.you')} />
         </Suspense>
         <div className="pointer-events-none absolute left-3 top-3 flex gap-2 text-xs">
-          <span className="chip-status st-new">{t('map.legend.open')}</span>
-          <span className="chip-status st-progress">{statusLabel('IN_PROGRESS', lang)}</span>
-          <span className="chip-status st-bad">{t('map.overdueLabel')}</span>
+          <span className="chip-status st-new" data-testid="map-legend-new">{t('map.legend.open')} <span className="num">{counts.new}</span></span>
+          <span className="chip-status st-progress" data-testid="map-legend-progress">{statusLabel('IN_PROGRESS', lang)} <span className="num">{counts.progress}</span></span>
+          <span className="chip-status st-bad" data-testid="map-legend-bad">{t('map.overdueLabel')} <span className="num">{counts.bad}</span></span>
         </div>
         {sel && <PinCard pin={sel} role={role} now={now} onClose={() => setSelectedId(null)} />}
+        {group && <GroupCard pins={group} onPick={pick} onClose={() => setGroupIds(null)} />}
       </div>
+    </div>
+  );
+}
+
+/** Tickets at one spot that never split apart, however far you zoom. */
+export function GroupCard({ pins, onPick, onClose }: { pins: Pin[]; onPick: (id: number) => void; onClose: () => void }) {
+  const { t, lang } = useLang();
+  return (
+    <div className="map-card absolute inset-x-3 bottom-3 rounded-2xl py-2" role="dialog" aria-label={t('map.groupTitle')} data-testid="map-group-card">
+      <div className="flex items-center justify-between gap-3 pl-4 pr-1">
+        <h2 className="m-0 text-base font-semibold">
+          {t('map.groupTitle')} <span className="num ink-muted">{pins.length}</span>
+        </h2>
+        <button type="button" onClick={onClose} aria-label={t('map.close')} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
+      <ul className="m-0 max-h-[40vh] list-none overflow-y-auto p-0">
+        {pins.map((p) => (
+          <li key={p.ticket.id}>
+            <button type="button" onClick={() => onPick(p.ticket.id)} className="select-option flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left" data-testid="map-group-item">
+              <span className={`map-dot-key dot-${p.tone}`} aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{p.ticket.title}</span>
+              <span className="shrink-0 text-sm ink-muted">{statusLabel(p.ticket.status, lang)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

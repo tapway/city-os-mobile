@@ -80,6 +80,8 @@ export const en = {
   'map.close': 'Close',
   'map.openTicket': 'Open Ticket',
   'map.directions': 'Directions',
+  'map.group': '{count} tickets, {overdue} overdue',
+  'map.groupTitle': 'Tickets Here',
 
   // Offline banner
   'offline.syncing': 'Syncing {pending} queued update(s)…',
