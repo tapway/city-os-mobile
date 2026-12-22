@@ -80,6 +80,8 @@ export const ms: Record<MessageKey, string> = {
   'map.close': 'Tutup',
   'map.openTicket': 'Buka Tiket',
   'map.directions': 'Arah',
+  'map.group': '{count} tiket, {overdue} lewat',
+  'map.groupTitle': 'Tiket Di Sini',
 
   'offline.syncing': 'Menyegerakkan {pending} kemas kini dalam baris gilir…',
   'offline.dropped': '{n} kemas kini luar talian ditolak oleh pelayan — tiket telah berubah. Sila semak tiket tersebut.',

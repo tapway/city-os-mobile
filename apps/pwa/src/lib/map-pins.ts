@@ -39,6 +39,52 @@ export function toPins(tickets: TicketListItem[], now: Date): Pin[] {
   return tickets.filter((t) => valid(t.lat, t.lng)).map((t) => ({ ticket: t, lat: t.lat!, lng: t.lng!, tone: pinTone(t, now) }));
 }
 
+export type ToneCounts = Record<PinTone, number>;
+
+export function toneCounts(pins: Pin[]): ToneCounts {
+  const c: ToneCounts = { bad: 0, progress: 0, new: 0, done: 0 };
+  for (const p of pins) c[p.tone]++;
+  return c;
+}
+
+/** The pins as a GeoJSON source MapLibre can group. */
+export function pinsGeoJSON(pins: Pin[]) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: pins.map((p) => ({
+      type: 'Feature' as const,
+      geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
+      properties: { id: p.ticket.id, tone: p.tone },
+    })),
+  };
+}
+
+/** MapLibre sums these per group, so each group knows its status mix. */
+export const GROUP_PROPERTIES = Object.fromEntries(
+  (['bad', 'progress', 'new', 'done'] as const).map((tone) => [tone, ['+', ['case', ['==', ['get', 'tone'], tone], 1, 0]]]),
+) as Record<PinTone, unknown[]>;
+
+const RING_ORDER: [PinTone, string][] = [
+  ['bad', 'var(--bad-ink)'],
+  ['progress', 'var(--warn-ink)'],
+  ['new', 'var(--new-ink)'],
+  ['done', 'var(--ok-ink)'],
+];
+
+/** The ring round a group: one arc per status, overdue first, sized by count. */
+export function groupRing(c: ToneCounts): string {
+  const total = c.bad + c.progress + c.new + c.done || 1;
+  let at = 0;
+  const arcs: string[] = [];
+  for (const [tone, colour] of RING_ORDER) {
+    if (!c[tone]) continue;
+    const end = at + (c[tone] / total) * 100;
+    arcs.push(`${colour} ${+at.toFixed(2)}% ${+end.toFixed(2)}%`);
+    at = end;
+  }
+  return `conic-gradient(${arcs.join(', ')})`;
+}
+
 /** Opens the phone's maps app at the point (Android handles geo: links). */
 export function directionsHref(lat: number, lng: number): string {
   return `geo:${lat},${lng}?q=${lat},${lng}`;
