@@ -16,7 +16,7 @@ issue: 39
 **Assumptions:**
 - City Help keeps its notification API as on DBKL 22 Dec: `GET /api/v1/notifications?limit=50`, `PATCH /{id}/read`, `POST /read-all`. If City Help adds per-user read state later, only `alert-reads.ts` changes.
 - Ticket list rows on DBKL carry `work_stage` and `image_urls` (both in City Help's `TicketResponse` schema). Not yet seen on live AI tickets; Task 9 falls back to no image when `image_urls` is empty.
-- City Help intake actions `confirm` and `void` are open to the Operator (intake permission, `workflow_definitions.py`). `void` takes an optional `reason`; we send `"False positive"` as the comment.
+- City Help intake actions `confirm` and `void` are open to the Operator (intake permission, `workflow_definitions.py`). `void` takes an optional `reason` in `fields.reason` (City Help `app/core/actions.py`); we send `"False positive"` there.
 - Phone push is out of this plan: City Help removed Web Push on 24 Nov (tapway/city-help-2.0#307). It comes back through a separate City Help issue; see the end of this plan.
 
 **Simpler alternative considered:** Hide team alerts from the badge entirely, and count only alerts addressed to the officer by name. It needs no read store at all, but the user chose per-officer read state for team alerts in the interview, so team alerts must still count until each officer has seen them. The read store is one small module (a set of ids in localStorage), which is the simplest way to keep that choice.
@@ -32,6 +32,11 @@ issue: 39
 - Create: `apps/pwa/src/lib/swipe.ts`
 - Create: `apps/pwa/tests/swipe.test.ts`
 - Create: `apps/pwa/src/routes/swipe-row.tsx`
+- Create: `apps/pwa/src/routes/alert-list.tsx`
+- Create: `apps/pwa/src/routes/verify-row.tsx`
+- Create: `apps/pwa/tests/notifications-page.test.ts`
+- Create: `apps/pwa/tests/verify-row.test.ts`
+- Modify: `apps/pwa/e2e/notifications.spec.ts`
 - Create: `apps/pwa/src/lib/pending-verify.ts`
 - Create: `apps/pwa/tests/pending-verify.test.ts`
 - Modify: `apps/pwa/src/lib/help-api.ts`
@@ -162,7 +167,7 @@ issue: 39
    - `secondSwipeOnSameTicket_ignored`.
 2. Run them; they fail.
 3. Implement `createPendingVerify({ send, delayMs = 5000, onDone, onError })` returning `{ add(uid, action: 'confirm' | 'void'), undo(uid), flush(), pending(): string[] }`.
-   - In `help-api.ts` add `verifyTicket(uid, action)`. It calls `runTicketAction(uid, 'confirm')` for confirm, or `runTicketAction(uid, 'void', 'False positive')` for void.
+   - In `help-api.ts` add `verifyTicket(uid, action)`. It posts `confirm` with an empty body, or `void` with `{ fields: { reason: 'False positive' } }`.
    - Add `work_stage?: string | null` and `image_urls?: string[] | null` to `TicketListItem`.
 4. Run the tests; they pass.
 5. `git commit -m "feat(pwa): hold verify swipes 5 s before sending"`

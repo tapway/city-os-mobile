@@ -66,3 +66,8 @@ Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> (2026-11-26, 186c692)
 - **fix(pwa):** Check For Updates is really disabled while it checks
 - **chore(pwa):** drop the Tailscale host from the dev server's allowed hosts
 - **feat(pwa):** pick a CCTV to fill the report location (#35) (2026-12-22, 8da44a6)
+
+### Alerts and verify swipe (#39)
+
+- **feat(pwa):** Alerts in Today and Earlier with action alerts first; the badge counts only your unread action alerts, read state is kept per officer, opening a ticket clears its alerts, and swiping an alert marks it read or unread
+- **feat(pwa):** Operators swipe AI detections in Verify: right to confirm, left to mark false positive, with the detection image and 5 seconds to Undo
