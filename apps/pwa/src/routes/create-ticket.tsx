@@ -276,8 +276,6 @@ export function CreateTicketPage() {
         {(['low', 'medium', 'high', 'critical'] as const).map((u) => (
           <SegmentedButton
             key={u}
-            strong
-            rounded
             active={urgency === u}
             onClick={() => setUrgency(u)}
             aria-pressed={urgency === u}

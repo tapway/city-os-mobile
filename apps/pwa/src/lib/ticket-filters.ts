@@ -1,29 +1,6 @@
-import type { MessageKey } from '../i18n';
-
-export interface TicketFilter {
-  id: string;
-  labelKey: MessageKey;
-  statuses?: string[];
-  assignee?: 'me';
-  /** workflow_state sent as `state=`. */
-  state?: string;
-}
-
-/** M7 test id: `tickets-filter-{id with - for _}` (all, new, in-progress, done). */
-export function filterTestId(f: TicketFilter): string {
+/** M7 test id: `tickets-filter-{id with - for _}` (new, in-progress, done, ...). */
+export function filterTestId(f: { id: string }): string {
   return `tickets-filter-${f.id.replace(/_/g, '-')}`;
-}
-
-export const TICKET_FILTERS: TicketFilter[] = [
-  { id: 'all', labelKey: 'tickets.filter.all' },
-  { id: 'new', labelKey: 'tickets.filter.new', state: 'dispatch' },
-  { id: 'in_progress', labelKey: 'tickets.filter.inProgress', statuses: ['ASSIGNED', 'VERIFIED', 'IN_PROGRESS'] },
-  { id: 'done', labelKey: 'tickets.filter.done', statuses: ['RESOLVED', 'CLOSED'] },
-];
-
-/** Handling staff see only their own tickets under every choice but New; others see everyone's. */
-export function filterAssignee(roles: readonly string[] | undefined): 'me' | undefined {
-  return roles?.includes('handling_staff') ? 'me' : undefined;
 }
 
 /**

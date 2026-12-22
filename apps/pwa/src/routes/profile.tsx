@@ -213,7 +213,8 @@ export function ProfilePage() {
         <ListItem innerClassName="!min-h-11" title={t('profile.server')} after={window.location.host} />
         {info.terms && <ListItem link href={info.terms} target="_blank" innerClassName="!min-h-11" title={t('profile.terms')} />}
         {info.privacy && <ListItem link href={info.privacy} target="_blank" innerClassName="!min-h-11" title={t('profile.privacy')} />}
-        <ListButton onClick={() => void checkForUpdate()} disabled={checking}>
+        {/* Konsta puts `disabled` on the list row, not the button: pass it through linkProps. */}
+        <ListButton onClick={() => void checkForUpdate()} linkProps={{ disabled: checking }}>
           {checking ? t('profile.checking') : t('profile.checkUpdate')}
         </ListButton>
       </List>

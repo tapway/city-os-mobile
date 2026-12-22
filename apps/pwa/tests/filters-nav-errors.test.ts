@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { listTicketsQuery } from '../src/lib/help-api';
-import { TICKET_FILTERS, defaultTicketFilter, filterAssignee, filterTestId } from '../src/lib/ticket-filters';
+import { defaultTicketFilter, filterTestId } from '../src/lib/ticket-filters';
 import { canCreateTickets } from '../src/lib/permissions';
 import { errorDetail, ApiError, toApiErrorFromText } from '../src/lib/api';
 import { translateMsg, msgOf, translate, initLang, setLang } from '../src/i18n';
@@ -12,21 +12,8 @@ describe('I4: ticket filters', () => {
     expect(new URLSearchParams(listTicketsQuery({ state: 'dispatch' })).get('state')).toBe('dispatch');
     expect(new URLSearchParams(listTicketsQuery({})).has('state')).toBe(false);
   });
-  it('are All, New, In Progress, Done with the right queries and test ids', () => {
-    expect(TICKET_FILTERS.map((f) => f.id)).toEqual(['all', 'new', 'in_progress', 'done']);
-    expect(TICKET_FILTERS.find((x) => x.id === 'new')).toMatchObject({ state: 'dispatch', labelKey: 'tickets.filter.new' });
-    expect(TICKET_FILTERS.find((x) => x.id === 'in_progress')!.statuses).toEqual(['ASSIGNED', 'VERIFIED', 'IN_PROGRESS']);
-    expect(TICKET_FILTERS.find((x) => x.id === 'done')!.statuses).toEqual(['RESOLVED', 'CLOSED']);
-    expect(TICKET_FILTERS.map(filterTestId)).toEqual(['tickets-filter-all', 'tickets-filter-new', 'tickets-filter-in-progress', 'tickets-filter-done']);
-    for (const f of TICKET_FILTERS) {
-      expect(en[f.labelKey]).toBeTruthy();
-      expect(ms[f.labelKey]).toBeTruthy();
-    }
-  });
-  it('only handling staff are limited to their own tickets', () => {
-    expect(filterAssignee(['handling_staff'])).toBe('me');
-    expect(filterAssignee(['intake_officer'])).toBeUndefined();
-    expect(filterAssignee(undefined)).toBeUndefined();
+  it('turns chip ids into test ids', () => {
+    expect(['new', 'in_progress', 'done'].map((id) => filterTestId({ id }))).toEqual(['tickets-filter-new', 'tickets-filter-in-progress', 'tickets-filter-done']);
   });
   it('engineer default is All, and New only when the probe found work', () => {
     expect(defaultTicketFilter(['handling_staff'])).toBe('all');

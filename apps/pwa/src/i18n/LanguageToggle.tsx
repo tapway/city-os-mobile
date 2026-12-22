@@ -8,8 +8,6 @@ export function LanguageToggle() {
   const btn = (l: Lang) => (
     <SegmentedButton
       key={l}
-      strong
-      rounded
       active={lang === l}
       lang={l}
       aria-pressed={lang === l}

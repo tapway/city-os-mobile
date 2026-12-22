@@ -163,8 +163,6 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
             {roles.map((id) => (
               <SegmentedButton
                 key={id}
-                strong
-                rounded
                 active={role === id}
                 aria-pressed={role === id}
                 onClick={() => setRole(id)}
@@ -269,7 +267,8 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
                 key={ticket.id}
                 link
                 chevronMaterial={false}
-                linkComponent={Link}
+                // Konsta types this as a tag name, but it renders any component.
+                linkComponent={Link as unknown as string}
                 linkProps={{ to: '/tickets/$id', params: { id: ticket.ticket_uid }, search: { as: role }, 'data-testid': 'ticket-card' }}
                 title={<span className="line-clamp-2 whitespace-normal text-[17px] font-medium leading-snug">{ticket.title}</span>}
                 subtitle={

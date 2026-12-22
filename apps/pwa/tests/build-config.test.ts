@@ -22,9 +22,10 @@ describe('vite config: production build (M6)', () => {
       expect(s?.port).toBe(5173);
     }
   });
-  it('keeps the allowed hosts on preview', () => {
+  it('allows only local hosts on preview unless VITE_ALLOWED_HOSTS adds more', () => {
     const hosts = config.preview?.allowedHosts as string[];
-    expect(hosts).toContain('.ts.net');
+    expect(hosts).toEqual(expect.arrayContaining(['localhost', '127.0.0.1']));
+    expect(hosts.some((h) => h.endsWith('.ts.net'))).toBe(false);
   });
   it('auto-updates the service worker and registers it from main.tsx', () => {
     expect(pwaOptions.registerType).toBe('autoUpdate');
