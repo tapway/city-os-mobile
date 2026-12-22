@@ -3,12 +3,16 @@ import { LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl } from 'maplibre
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { KL_CENTRE, type Pin } from '../lib/map-pins';
+import { getTheme } from '../lib/theme';
 
 // MapLibre 6 looks for its worker next to its own file, which the bundler renames: point it at the copy Vite emits.
 setWorkerUrl(workerUrl);
 
-/** Same keyless dark style as City Help web. */
-export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
+/** Keyless OpenFreeMap styles: a normal street map in light mode, City Help web's dark map in dark mode. */
+export const MAP_STYLES = {
+  light: 'https://tiles.openfreemap.org/styles/liberty',
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+} as const;
 
 const PIN_SVG =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
@@ -33,7 +37,7 @@ export default function MapView({ pins, me, selectedId, onSelect, labelFor, meLa
   onSelectRef.current = onSelect;
 
   useEffect(() => {
-    const m = new MapLibreMap({ container: box.current!, style: MAP_STYLE, center: KL_CENTRE, zoom: 11, attributionControl: { compact: true } });
+    const m = new MapLibreMap({ container: box.current!, style: MAP_STYLES[getTheme()], center: KL_CENTRE, zoom: 11, attributionControl: { compact: true } });
     m.on('click', () => onSelectRef.current(null));
     map.current = m;
     const own = markers.current;

@@ -321,6 +321,8 @@ html.dark .dock-plus { background: var(--k-color-md-dark-primary); color: var(--
 
 /* Dock tab changes: the page slides toward the tab picked; header and dock stay put. */
 .app-content.has-dock { view-transition-name: page; }
+/* The dock gets its own layer so the sliding page never covers it. */
+.dock { view-transition-name: dock; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-old(page) { animation: 160ms cubic-bezier(0.3, 0, 0.8, 0.15) both page-out; }
 ::view-transition-new(page) { animation: 280ms cubic-bezier(0.05, 0.7, 0.1, 1) both page-in; }
