@@ -349,3 +349,7 @@ html.dark .select-option.is-picked { background: var(--k-color-md-dark-secondary
 .k-segmented .k-touch-ripple-wave { display: none !important; }
 .k-segmented .k-button { -webkit-tap-highlight-color: transparent; }
 .k-segmented .k-button:active { background-color: transparent; }
+
+/* Work rows (ticket-row.tsx): every flex level may shrink, so one-line text truncates inside the screen. */
+.ticket-row-inner, .ticket-row-inner > div, .ticket-row-inner > div > div { min-width: 0; }
+.ticket-row-inner > div > div { flex: 1 1 auto; }

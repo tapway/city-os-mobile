@@ -22,11 +22,13 @@ const STATUS_STYLE: Record<string, [string, typeof CircleDot]> = {
 
 export function ticketRowParts(
   { ticket, now, t, lang }: { ticket: TicketListItem; now: Date; t: typeof translate; lang: Lang },
-): { title: ReactNode; subtitle: ReactNode; text: ReactNode } {
+): { title: ReactNode; subtitle: ReactNode; text: ReactNode; innerClassName: string } {
   const [statusClass, StatusIcon] = STATUS_STYLE[ticket.status] ?? ['st-new', CircleDot];
   const sla = slaInfo(ticket.sla_deadline, ticket.status, now);
   const place = placeLabel(ticket.location_desc);
   return {
+    // Lets the row's text shrink to the screen, so long text ends in … instead of widening the row.
+    innerClassName: 'ticket-row-inner',
     title: <span className="block truncate text-left text-[17px] font-medium leading-snug">{ticket.title}</span>,
     subtitle: (
       <span className="flex min-h-5 w-full items-center gap-1 text-left ink-muted">
