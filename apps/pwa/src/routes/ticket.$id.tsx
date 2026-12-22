@@ -27,6 +27,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { EvidenceImage } from './evidence-image';
 import { RoleSheet, DONE_NOTICE } from './role-sheet';
+import { CameraCard } from './camera-snapshot';
 import { inboxRoles, type InboxRole } from '../lib/work-inbox';
 import { mainActions, type RoleActionId } from '../lib/role-actions';
 import { useLang } from '../i18n/react';
@@ -322,6 +323,8 @@ export function TicketDetailPage() {
           )}
         </List>
       )}
+
+      {detail.camera_id && <CameraCard ticketId={detail.id} cameraId={detail.camera_id} />}
 
       {/* Existing evidence */}
       {detail.image_urls && detail.image_urls.length > 0 && (
