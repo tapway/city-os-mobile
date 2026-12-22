@@ -116,7 +116,8 @@ async function createTicket(page: Page, title: string) {
   // The report form offers only public incident types (INF6 on this stack).
 const PUBLIC_INCIDENT_TYPE = 'INF6';
 // Without a type the report is unclassified and has no workflow, so pick one (the same type the API suite uses).
-  await page.selectOption('#incident-type', PUBLIC_INCIDENT_TYPE);
+  await page.click('#incident-type');
+  await page.click(`[data-testid="incident-type-option"][data-value="${PUBLIC_INCIDENT_TYPE}"]`);
   await lockGps(page);
 
   await page.getByRole('button', { name: /submit report/i }).click();

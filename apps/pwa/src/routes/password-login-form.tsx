@@ -6,6 +6,7 @@ import {
   type LoginState,
 } from '../lib/password-login';
 import { useLang } from '../i18n/react';
+import { PasswordInput } from './password-input';
 
 /** Presentational: the markup for the form, driven entirely by props. */
 export function PasswordLoginFields({
@@ -36,16 +37,7 @@ export function PasswordLoginFields({
           disabled={busy}
           label={<label htmlFor="login-username">{t('login.username')}</label>}
         />
-        <ListInput
-          inputId="login-password"
-          name="password"
-          type="password"
-          inputMode="text"
-          autoComplete="current-password"
-          required
-          disabled={busy}
-          label={<label htmlFor="login-password">{t('login.password')}</label>}
-        />
+        <PasswordInput disabled={busy} />
       </List>
       {error && (
         <p role="alert" className="mb-3 text-sm leading-snug" style={{ color: 'var(--danger)' }}>

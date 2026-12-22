@@ -306,6 +306,8 @@ html.dark .dock-plus { background: var(--k-color-md-dark-primary); color: var(--
   outline-offset: 2px;
   border-radius: 2px;
 }
+/* Text boxes show focus with their own Material underline or outline; a second ring drew a box inside the box. */
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
 
 /* View transitions */
 ::view-transition-old(root), ::view-transition-new(root) {
@@ -326,3 +328,6 @@ html.dark .dock-plus { background: var(--k-color-md-dark-primary); color: var(--
 @keyframes page-in { from { opacity: 0; transform: translateX(56px); } }
 @keyframes page-in-back { from { opacity: 0; transform: translateX(-56px); } }
 @media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }
+
+/* The password row holds the eye button (password-input.tsx); Konsta gives no class hook on the row. */
+li:has(> [data-testid='password-toggle']) { position: relative; }

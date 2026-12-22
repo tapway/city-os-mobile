@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { SelectSheet } from './select-sheet';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { MapPin, Camera, X, Copy, Cctv } from 'lucide-react';
 import { Block, BlockTitle, Button, List, ListInput, NavbarBackLink, Segmented, SegmentedButton } from 'konsta/react';
@@ -239,22 +240,17 @@ export function CreateTicketPage() {
           inputClassName="grow-text"
           placeholder={t('create.descriptionPlaceholder')}
         />
-        <ListInput
-          type="select"
-          inputId="incident-type"
-          label={<label htmlFor="incident-type">{t('create.type')}</label>}
+        <SelectSheet
+          id="incident-type"
+          label={t('create.type')}
+          placeholder={t('create.selectType')}
           value={incidentTypeCode}
-          onChange={(e: ChangeEvent<HTMLSelectElement>) => setIncidentTypeCode(e.target.value)}
-        >
-          <option value="">{t('create.selectType')}</option>
-          {Object.entries(groupedTypes).map(([group, types]) => (
-            <optgroup key={group} label={incidentGroupLabel(group, lang)}>
-              {types.map((it) => (
-                <option key={it.code} value={it.code}>{incidentTypeLabel(it, lang)}</option>
-              ))}
-            </optgroup>
-          ))}
-        </ListInput>
+          onChange={setIncidentTypeCode}
+          groups={Object.entries(groupedTypes).map(([group, types]) => ({
+            label: incidentGroupLabel(group, lang),
+            options: types.map((it) => ({ value: it.code, label: incidentTypeLabel(it, lang) })),
+          }))}
+        />
       </List>
       {duplicate && (
         <Block strong inset role="status" data-testid="dedup-warning" className="flex items-center justify-between gap-3">
