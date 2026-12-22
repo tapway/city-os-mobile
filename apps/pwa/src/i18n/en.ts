@@ -107,6 +107,8 @@ export const en = {
   'login.error.401code': 'Wrong username, password or code.',
   'login.error.code': 'Enter the 6-digit code.',
   'login.next': 'Next',
+  'login.verify': 'Verify',
+  'login.verifying': 'Verifying…',
   'login.back': 'Back',
   'login.code': 'Code',
   'login.codeTitle': 'Enter Code',

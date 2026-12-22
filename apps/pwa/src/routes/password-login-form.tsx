@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Button, List, ListInput } from 'konsta/react';
 import {
   createPasswordLoginController,
@@ -8,11 +8,67 @@ import {
 import { useLang } from '../i18n/react';
 import { PasswordInput } from './password-input';
 
+export const CODE_LENGTH = 6;
+
 interface FieldHandlers {
   onNext: (username: string, password: string) => void;
   onCode: (code: string) => void;
   onSkipCode: () => void;
   onBack: () => void;
+}
+
+/**
+ * Six boxes over one real input: paste, the phone's code autofill and the
+ * screen reader all work on the input, the boxes only show the digits.
+ */
+function CodeBoxes({ disabled, invalid }: { disabled: boolean; invalid: boolean }) {
+  const { t } = useLang();
+  const [code, setCode] = useState('');
+  const [focused, setFocused] = useState(true);
+  const input = useRef<HTMLInputElement>(null);
+  // A rejected code is cleared so the next one can be typed straight away.
+  useEffect(() => {
+    if (!invalid || disabled) return;
+    setCode('');
+    input.current?.focus();
+  }, [invalid, disabled]);
+  return (
+    <div className="relative mx-auto flex w-full max-w-[18rem] justify-center gap-2">
+      {Array.from({ length: CODE_LENGTH }, (_, i) => {
+        const on = focused && !disabled && (i === code.length || (i === CODE_LENGTH - 1 && code.length === CODE_LENGTH));
+        return (
+          <div
+            key={i}
+            aria-hidden="true"
+            data-testid="otp-box"
+            className={`otp-box num${on ? ' otp-box-on' : ''}${invalid ? ' otp-box-bad' : ''}`}
+          >
+            {code[i] ?? ''}
+          </div>
+        );
+      })}
+      <input
+        ref={input}
+        id="login-otp"
+        name="otp"
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]*"
+        maxLength={CODE_LENGTH}
+        autoFocus
+        required
+        disabled={disabled}
+        value={code}
+        onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        aria-label={t('login.code')}
+        aria-invalid={invalid || undefined}
+        className="otp-input"
+      />
+    </div>
+  );
 }
 
 /** Presentational: the two sign-in pages (password, then code), driven entirely by props. */
@@ -29,7 +85,7 @@ export function PasswordLoginFields({
 }: LoginState & FieldHandlers) {
   const { t } = useLang();
   const errorLine = error && (
-    <p role="alert" className="mb-3 text-sm leading-snug" style={{ color: 'var(--danger)' }}>
+    <p role="alert" className="m-0 mt-3 text-sm leading-snug" style={{ color: 'var(--danger)' }}>
       {t(error)}
     </p>
   );
@@ -40,35 +96,28 @@ export function PasswordLoginFields({
       onCode(String(new FormData(e.currentTarget).get('otp') ?? ''));
     };
     return (
-      <form onSubmit={handleCode} aria-busy={busy} noValidate className="text-left">
-        <h2 className="m-0 mb-1 text-xl font-medium">{t('login.codeTitle')}</h2>
-        <p className="m-0 mb-3 text-sm ink-muted">{t('login.codeHint', { username })}</p>
-        <List strong inset className="!mx-0 !mt-0">
-          <ListInput
-            inputId="login-otp"
-            name="otp"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]*"
-            maxLength={8}
-            autoFocus
-            required
-            disabled={busy}
-            inputClassName="num !text-2xl tracking-[0.3em]"
-            label={<label htmlFor="login-otp">{t('login.code')}</label>}
-          />
-        </List>
+      <form onSubmit={handleCode} aria-busy={busy} noValidate>
+        <h2 className="m-0 mb-1 text-lg font-semibold">{t('login.codeTitle')}</h2>
+        <p className="m-0 mb-4 text-sm ink-muted">{t('login.codeHint', { username })}</p>
+        <CodeBoxes disabled={busy} invalid={!!error} />
         {errorLine}
-        <Button type="submit" rounded large disabled={busy}>
-          {busy ? t('login.submitting') : t('login.submit')}
+        <Button type="submit" rounded disabled={busy} className="!mt-5 !h-11">
+          {busy ? t('login.verifying') : t('login.verify')}
         </Button>
-        <div className="mt-3 flex flex-wrap justify-between gap-2">
-          <Button type="button" clear inline disabled={busy} onClick={onBack} className="!w-auto">
+        <div className="mt-2 flex flex-wrap justify-between gap-2">
+          <Button type="button" clear inline disabled={busy} onClick={onBack} className="!h-11 !w-auto !px-0">
             {t('login.back')}
           </Button>
           {showNoCode && (
-            <Button type="button" clear inline disabled={busy} onClick={onSkipCode} className="!w-auto" data-testid="login-no-code">
+            <Button
+              type="button"
+              clear
+              inline
+              disabled={busy}
+              onClick={onSkipCode}
+              className="!h-11 !w-auto !px-0"
+              data-testid="login-no-code"
+            >
               {t('login.noCode')}
             </Button>
           )}
@@ -85,7 +134,7 @@ export function PasswordLoginFields({
 
   return (
     <form onSubmit={handle} aria-busy={busy} noValidate className="text-left">
-      <List strong inset className="!mx-0 !mt-0">
+      <List className="login-fields !m-0">
         <ListInput
           inputId="login-username"
           name="username"
@@ -103,8 +152,8 @@ export function PasswordLoginFields({
         <PasswordInput disabled={busy} />
       </List>
       {errorLine}
-      <Button type="submit" rounded large disabled={busy}>
-        {busy ? t('login.submitting') : t('login.next')}
+      <Button type="submit" rounded disabled={busy} className="!mt-5 !h-11">
+        {busy ? t('login.submitting') : t('login.submit')}
       </Button>
     </form>
   );

@@ -105,6 +105,8 @@ export const ms: Record<MessageKey, string> = {
   'login.error.401code': 'Nama pengguna, kata laluan atau kod salah.',
   'login.error.code': 'Masukkan kod 6 digit.',
   'login.next': 'Seterusnya',
+  'login.verify': 'Sahkan',
+  'login.verifying': 'Sedang mengesahkan…',
   'login.back': 'Kembali',
   'login.code': 'Kod',
   'login.codeTitle': 'Masukkan Kod',

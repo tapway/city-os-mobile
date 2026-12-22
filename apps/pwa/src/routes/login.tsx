@@ -59,18 +59,20 @@ export function LoginBody({
 }) {
   const { t } = useLang();
   return (
-    <div className="app-shell" style={{ alignItems: 'center', justifyContent: 'center' }}>
-      <Block strong inset className="w-full max-w-sm text-center">
-        <div className="mb-3 flex justify-end">
+    <div className="app-shell px-4" style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <Block strong className="login-card !m-0 w-full max-w-sm !p-5">
+        <div className="flex justify-end">
           <LanguageToggle />
         </div>
-        <h1 className="m-0 mb-1 text-3xl font-bold">{t('login.appName')}</h1>
-        <div className="mb-4 text-base opacity-60">{t('login.subtitle')}</div>
-        <p className="mb-6 text-sm leading-normal opacity-60">{t('login.intro')}</p>
+        <div className="mb-6 mt-2 text-center">
+          <h1 className="m-0 mb-1 text-3xl font-bold">{t('login.appName')}</h1>
+          <div className="mb-3 text-base ink-muted">{t('login.subtitle')}</div>
+          <p className="m-0 text-sm leading-normal ink-muted">{t('login.intro')}</p>
+        </div>
         {mode === 'password' ? (
           <PasswordLoginForm onSuccess={onPasswordSuccess} />
         ) : (
-          <Button rounded large onClick={onPkce} disabled={mode === null}>
+          <Button rounded onClick={onPkce} disabled={mode === null} className="!h-11">
             {mode === null ? t('login.checking') : t('login.cityGuard')}
           </Button>
         )}

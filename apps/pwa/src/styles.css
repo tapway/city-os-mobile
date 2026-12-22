@@ -370,3 +370,35 @@ html.dark .select-option.is-picked { background: var(--k-color-md-dark-secondary
 /* Bottom bar: every item takes an equal share, so the Operator's five fit down to 320 px phones. */
 .dock .k-link { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; }
 .dock .k-tabbar-link-icon { width: min(4rem, 100%); }
+
+/* Sign-in card: one inset for every line, fields flush with the button. */
+.login-card { border-radius: 28px; }
+.login-fields .k-list-input > div:first-child { margin-left: 0; margin-right: 0; }
+
+/* One-time code: six boxes shown over one real input. */
+.otp-box {
+  flex: 1 1 0;
+  max-width: 2.75rem;
+  height: 3.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: var(--k-color-md-light-surface-variant);
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 600;
+  transition: border-color 120ms ease-out;
+}
+.dark .otp-box { background: var(--k-color-md-dark-surface-variant); }
+.otp-box-on { border-color: var(--k-color-md-light-primary); }
+.dark .otp-box-on { border-color: var(--k-color-md-dark-primary); }
+.otp-box.otp-box-bad { border-color: var(--danger); }
+.otp-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px; /* keeps iOS from zooming in on focus */
+}
