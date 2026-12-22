@@ -31,7 +31,7 @@ export function VerifyRow({ ticket, online, now, onOpen, onSwipe }: VerifyRowPro
   const { t, lang } = useLang();
   const image = ticket.image_urls?.[0];
   return (
-    <li data-testid="verify-row">
+    <li data-testid="verify-row" className="verify-row">
       <SwipeRow
         right={{ label: t('verify.confirm'), tone: 'ok' }}
         left={{ label: t('verify.void'), tone: 'bad' }}

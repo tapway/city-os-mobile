@@ -179,3 +179,20 @@ test('Work rows are all the same height, with the number on the status line', as
     expect(Math.abs(num.y + num.height / 2 - (chip.y + chip.height / 2))).toBeLessThan(4);
   }
 });
+
+test('a verify row fills the screen width like any other row', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await stubSession(page, ['intake_officer']);
+  await stubVerifyInbox(page, [{ ...VERIFY_TICKET, title: 'Illegal dumping detected beside the drain at the back lane of the night market', location_desc: null, image_urls: [], sla_deadline: new Date(Date.now() + 3_600_000).toISOString() }]);
+  await page.goto(APP + '/tickets');
+  const card = page.getByTestId('verify-row').getByTestId('ticket-card');
+  await expect(card).toBeVisible();
+  // Measure after the screen's slide-in animation, not during it.
+  await page.locator('.page-in').evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)));
+  const w = (await card.boundingBox())!.width;
+  expect(w).toBeGreaterThanOrEqual(340); // 360 minus the 8 px margin each side
+  // Nothing pushes the page sideways, and the number stays inside the screen.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const num = (await page.getByText(VERIFY_TICKET.ticket_uid, { exact: true }).boundingBox())!;
+  expect(num.x + num.width).toBeLessThanOrEqual(352);
+});
