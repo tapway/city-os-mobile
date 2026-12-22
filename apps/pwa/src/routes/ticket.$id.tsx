@@ -16,6 +16,9 @@ import {
   type TicketDetail,
 } from '../lib/help-api';
 import { getActor, getSessionUser } from '../lib/auth';
+import { listNotifications } from '../lib/notifications-api';
+import { markTicketRead } from '../lib/alert-reads';
+import { notifyAlertsChanged } from '../hooks/useUnreadAlerts';
 import { enqueueMutation, hasQueuedForTicket } from '../lib/offline-queue';
 import { submitStatusUpdate } from '../lib/submit-update';
 import { submitEvidence } from '../lib/submit-evidence';
@@ -87,6 +90,21 @@ export function TicketDetailPage() {
     enabled: !!ticketUid,
     ...LIVE_TICKET_QUERY,
   });
+
+  // Opening a ticket clears its alerts for this officer (alert-reads.ts), once it loads.
+  const loaded = !!ticket;
+  useEffect(() => {
+    if (!loaded || !ticketUid) return;
+    let alive = true;
+    listNotifications({ limit: 50 })
+      .then((page) => {
+        if (!alive || !page.items.some((i) => i.ticket_uid === ticketUid)) return;
+        markTicketRead(getSessionUser()?.username, page.items, ticketUid);
+        notifyAlertsChanged();
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [loaded, ticketUid]);
 
   // Release object URLs when the component goes away or the list changes.
   useEffect(() => {
