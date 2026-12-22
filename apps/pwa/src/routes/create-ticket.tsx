@@ -1,17 +1,17 @@
 import { useState, type ChangeEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { SelectSheet } from './select-sheet';
+import { SelectSheet, alphabetical } from './select-sheet';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { MapPin, Camera, X, Copy, Cctv } from 'lucide-react';
 import { Block, BlockTitle, Button, List, ListInput, NavbarBackLink, Segmented, SegmentedButton } from 'konsta/react';
-import { createTicket, dedupCheck, listCameraOptions, listIncidentTypes, uploadImage, type IncidentType } from '../lib/help-api';
+import { createTicket, dedupCheck, listCameraOptions, listIncidentTypes, uploadImage } from '../lib/help-api';
 import { CameraPicker } from './camera-picker';
 import type { CameraChoice } from '../lib/camera-options';
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useLang } from '../i18n/react';
 import { problemReport } from '../lib/app-info';
-import { incidentTypeLabel, incidentGroupLabel } from '../i18n/labels';
+import { incidentTypeLabel } from '../i18n/labels';
 import { MsgError, msgOf, type Msg, type MessageKey } from '../i18n';
 import { formatCoords } from '../lib/coords';
 import { dedupKey, nearbyDuplicate } from '../lib/dedup-nearby';
@@ -87,11 +87,10 @@ export function CreateTicketPage() {
   });
   const duplicate = check && settledId === checkId ? nearbyDuplicate(dedup) : null;
 
-  const groupedTypes = (incidentTypes || []).reduce<Record<string, IncidentType[]>>((acc, it) => {
-    const group = it.group_type || '';
-    (acc[group] = acc[group] || []).push(it);
-    return acc;
-  }, {});
+  const typeOptions = alphabetical(
+    (incidentTypes || []).map((it) => ({ value: it.code, label: incidentTypeLabel(it, lang) })),
+    lang,
+  );
 
   const createMutation = useMutation({
     mutationFn: async () => {
@@ -246,10 +245,7 @@ export function CreateTicketPage() {
           placeholder={t('create.selectType')}
           value={incidentTypeCode}
           onChange={setIncidentTypeCode}
-          groups={Object.entries(groupedTypes).map(([group, types]) => ({
-            label: incidentGroupLabel(group, lang),
-            options: types.map((it) => ({ value: it.code, label: incidentTypeLabel(it, lang) })),
-          }))}
+          groups={[{ label: t('create.type'), options: typeOptions }]}
         />
       </List>
       {duplicate && (

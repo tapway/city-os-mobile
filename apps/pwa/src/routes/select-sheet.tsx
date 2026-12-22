@@ -8,6 +8,11 @@ export interface SelectGroup {
   options: { value: string; label: string }[];
 }
 
+/** Options sorted A to Z by their shown label, in the app's language. */
+export function alphabetical<T extends { label: string }>(options: T[], lang: string): T[] {
+  return [...options].sort((a, b) => a.label.localeCompare(b.label, lang, { sensitivity: 'base' }));
+}
+
 /** The choices inside the sheet: plain left-aligned rows under small group headings. */
 export function SelectOptions({
   id,

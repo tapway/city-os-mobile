@@ -344,3 +344,7 @@ input[type='search']::-webkit-search-cancel-button, input[type='search']::-webki
 .select-option.is-picked { background: var(--k-color-md-light-secondary-container); }
 html.dark .select-option.is-picked { background: var(--k-color-md-dark-secondary-container); }
 .select-option:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* Segmented tabs: no ripple or pressed shade before the highlight glides. */
+.k-segmented .k-touch-ripple-wave { display: none; }
+.k-segmented .k-button:active { background-color: transparent; }

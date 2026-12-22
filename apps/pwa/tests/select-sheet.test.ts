@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SelectOptions } from '../src/routes/select-sheet';
+import { SelectOptions, alphabetical } from '../src/routes/select-sheet';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const css = readFileSync(resolve(here, '../src/styles.css'), 'utf8');
@@ -46,5 +46,19 @@ describe('dropdown sheet', () => {
 describe('priority tabs', () => {
   it('segmentedHighlight_slidesWithEase_betweenChoices', () => {
     expect(css).toMatch(/\.k-segmented\s*>\s*span\.absolute\s*\{[^}]*transition:[^}]*transform\s+\d{3}ms/);
+  });
+});
+
+describe('incident type order', () => {
+  it('alphabetical_mixedGroups_oneListAtoZ', () => {
+    const opts = [{ value: '1', label: 'Traffic Light Fault' }, { value: '2', label: 'accident' }, { value: '3', label: 'Blocked Drain' }];
+    expect(alphabetical(opts, 'en').map((o) => o.label)).toEqual(['accident', 'Blocked Drain', 'Traffic Light Fault']);
+  });
+});
+
+describe('priority tab press', () => {
+  it('segmentedButton_pressed_drawsNoRippleOrShade', () => {
+    expect(css).toMatch(/\.k-segmented[^{]*k-touch-ripple-wave[^{]*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/\.k-segmented[^{]*\.k-button:active[^{]*\{[^}]*background(-color)?:\s*transparent/);
   });
 });
