@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Alerts that are not noise, and operator swipe-to-verify
@@ -7,7 +7,7 @@ status: proposed
 Intent (confirmed 22 Dec 2026): `projects/city-os-mobile/city-os-mobile-intent-alerts-and-verify-swipe.md` in the work folder. In short:
 
 - Alerts: per-officer read state; opening a ticket clears its alerts; swipe left read, right unread; Today and Earlier; action alerts first; the badge counts unread action alerts only; City Help sends web push for action alerts.
-- Operator: in the Verify stage, swipe right sends the ticket for dispatch, swipe left voids it as a false positive, with 5 s Undo; AI rows show the detection image.
+- Operator: in the Verify stage, swipe right confirms the ticket (2nd-level, `confirm`), swipe left voids it as a false positive, with 5 s Undo; AI rows show the detection image.
 
 ## Platform context
 
@@ -25,7 +25,7 @@ Checked directly in the code instead:
 
 - Whether DBKL AI tickets always fill `image_urls` (the detection frame). Not checked on live data.
 - Whether City Help knows which users hold a role. Push to a role needs either that list or subscriptions tagged with the officer's roles.
-- Swiping right "confirms": City Help has two intake actions, `confirm` (2nd-level check, moves to `confirmed`) and `submit` (straight to dispatch). The intent says "send on for dispatch", so this doc uses `submit`.
+- Swiping right "confirms": City Help has two intake actions, `confirm` (2nd-level check, moves to `confirmed`) and `submit` (straight to dispatch). Decided 22 Dec by the user: the right swipe calls `confirm`.
 
 ## Decision 1: where per-officer read state lives
 
@@ -104,14 +104,14 @@ A full drag handler with velocity and axis lock.
 ## Decision 4: the 5 s Undo for verify swipes
 
 ### Option: Hold on the phone, then send
-The row hides and a bar shows "Sent for Dispatch · Undo" or "Voided · Undo". After 5 s the app calls the action; Undo cancels the timer. Leaving the screen sends at once. A failure brings the row back with the error.
-- Pros: works for `submit`, which City Help cannot undo.
+The row hides and a bar shows "Confirmed · Undo" or "Voided · Undo". After 5 s the app calls the action; Undo cancels the timer. Leaving the screen sends at once. A failure brings the row back with the error.
+- Pros: works for `confirm`, which City Help has no undo for.
 - Cons: if the app is killed within the 5 s, nothing is sent (the ticket stays in Verify, which is safe).
 - Complexity: Low.
 - Grounding: UNKNOWN (not retrieved: platform pack unavailable)
 
 ### Option: Send at once, undo on the server
-- Rejected: `submit` hands the ticket to another team and has no undo.
+- Rejected: `confirm` has no undo in City Help (only `void` has `restore`).
 - Grounding: UNKNOWN (not retrieved: platform pack unavailable)
 
 **Pick: hold on the phone, then send.** Online only: a swipe while offline is refused with a note, because the verify queue changes fast and a queued void could hit a ticket someone else already handled.
@@ -124,10 +124,9 @@ The row hides and a bar shows "Sent for Dispatch · Undo" or "Voided · Undo". A
    - action-only badge
    - opening a ticket clears its alerts
    - swipe read and unread
-   - operator verify swipe with Undo and the detection image
+   - operator verify swipe (right `confirm`, left `void`) with Undo and the detection image
 2. City Help (tapway/city-help-2.0, one issue): web push for action alerts, with VAPID keys on DBKL.
 
 Assumptions that would change this:
 
 - If AI tickets do not carry `image_urls` on DBKL, the row falls back to the per-ticket snapshot. That costs one request per visible row, so it would be lazy-loaded.
-- If the user wants "confirm (2nd-level)" rather than "send for dispatch", the right swipe calls `confirm`.
