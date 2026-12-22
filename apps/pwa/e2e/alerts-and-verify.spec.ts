@@ -196,3 +196,42 @@ test('a verify row fills the screen width like any other row', async ({ page }) 
   const num = (await page.getByText(VERIFY_TICKET.ticket_uid, { exact: true }).boundingBox())!;
   expect(num.x + num.width).toBeLessThanOrEqual(352);
 });
+
+// The ticket screen offers the same verdict as buttons, for Operators who can't swipe (#40).
+async function stubVerifyTicket(page: Page) {
+  const sent: { path: string; body: unknown }[] = [];
+  await page.route('**/api/v1/notifications?*', (r) => json(r, { items: [], unread_count: 0 }));
+  await page.route('**/api/v1/events?*', (r) => json(r, { items: [VERIFY_TICKET], total: 1, limit: 50, offset: 0 }));
+  await page.route(/\/api\/v1\/events\/CH-2026-00101$/, (r) =>
+    json(r, { ...VERIFY_TICKET, camera_id: null, available_actions: [{ action: 'confirm' }, { action: 'void' }] }),
+  );
+  await page.route('**/api/tickets/*/timeline', (r) => json(r, []));
+  await page.route('**/api/v1/events/*/actions/*', (r) => {
+    sent.push({ path: new URL(r.request().url()).pathname, body: r.request().postDataJSON() });
+    return json(r, { ...VERIFY_TICKET, workflow_state: 'voided' });
+  });
+  return sent;
+}
+
+test('operator voids from the ticket screen with a typed reason', async ({ page }) => {
+  await stubSession(page, ['intake_officer']);
+  const sent = await stubVerifyTicket(page);
+  await page.goto(APP + '/tickets/CH-2026-00101?as=operator');
+  await expect(page.getByTestId('ticket-action-verify')).toBeVisible();
+  await page.getByTestId('ticket-action-void').click();
+  await page.locator('#role-sheet-comment').fill('Duplicate of CH-2026-00100');
+  await page.getByTestId('role-sheet-confirm').click();
+  await expect(page.getByText('Ticket voided.')).toBeVisible();
+  expect(sent).toEqual([{ path: '/api/v1/events/CH-2026-00101/actions/void', body: { fields: { reason: 'Duplicate of CH-2026-00100' } } }]);
+});
+
+test('operator confirms from the ticket screen', async ({ page }) => {
+  await stubSession(page, ['intake_officer']);
+  const sent = await stubVerifyTicket(page);
+  await page.goto(APP + '/tickets/CH-2026-00101?as=operator');
+  await page.getByTestId('ticket-action-verify').click();
+  await expect(page.locator('#role-sheet-comment')).toHaveCount(0);
+  await page.getByTestId('role-sheet-confirm').click();
+  await expect(page.getByText('Ticket confirmed.')).toBeVisible();
+  expect(sent).toEqual([{ path: '/api/v1/events/CH-2026-00101/actions/confirm', body: {} }]);
+});

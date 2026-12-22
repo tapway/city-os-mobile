@@ -248,10 +248,10 @@ export async function runTicketAction(uid: string, action: string, comment?: str
  * The Operator's quick verdict on an AI detection: confirm it, or void it as a
  * false positive (City Help reads the void reason from `fields.reason`).
  */
-export async function verifyTicket(uid: string, action: 'confirm' | 'void'): Promise<TicketDetail> {
+export async function verifyTicket(uid: string, action: 'confirm' | 'void', reason?: string): Promise<TicketDetail> {
   return apiJson<TicketDetail>(actionPath(uid, action), {
     method: 'POST',
-    body: JSON.stringify(action === 'void' ? { fields: { reason: 'False positive' } } : {}),
+    body: JSON.stringify(action === 'void' ? { fields: { reason: reason || 'False positive' } } : {}),
   });
 }
 

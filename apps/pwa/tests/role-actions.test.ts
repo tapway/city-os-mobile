@@ -43,8 +43,14 @@ describe('role-actions: one main action per role', () => {
     expect(ids('supervisor', ticket({ status: 'RESOLVED', assigned_to: 'aiman' }))).toEqual([]);
   });
 
-  it('operator: none', () => {
-    expect(ids('operator', ticket({ available_actions: offered('assign_department', 'accept') }))).toEqual([]);
+  it('mainActions_operatorOnIntakeTicket_offersVoidAndConfirm', () => {
+    const t = ticket({ workflow_state: 'intake', available_actions: offered('confirm', 'void') });
+    expect(ids('operator', t)).toEqual(['void', 'verify']);
+    expect(mainActions('operator', t).find((a) => a.kind === 'role' && a.id === 'void')).toMatchObject({ danger: true });
+  });
+
+  it('mainActions_operatorWhenServerOffersNeither_offersNothing', () => {
+    expect(ids('operator', ticket({ workflow_state: 'confirmed', available_actions: offered('assign_department', 'accept') }))).toEqual([]);
   });
 
   it('labels exist in English and Malay', () => {
@@ -53,6 +59,7 @@ describe('role-actions: one main action per role', () => {
       ...mainActions('dispatcher', ticket({ workflow_state: 'dispatch', department_id: 3, available_actions: offered('assign_department') })),
       ...mainActions('reviewer', ticket({ available_actions: offered('review_approve', 'review_reject') })),
       ...mainActions('supervisor', ticket({ status: 'IN_PROGRESS', assigned_to: 'a' })),
+      ...mainActions('operator', ticket({ workflow_state: 'intake', available_actions: offered('confirm', 'void') })),
     ];
     for (const a of all) {
       if (a.kind !== 'role') continue;

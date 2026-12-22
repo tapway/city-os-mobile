@@ -2,7 +2,7 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { Button, Link, List, ListInput, ListItem, Radio, Sheet } from 'konsta/react';
-import { assignDepartment, listDepartments, nudgeTicket, reviewTicket, type TicketDetail } from '../lib/help-api';
+import { assignDepartment, listDepartments, nudgeTicket, reviewTicket, verifyTicket, type TicketDetail } from '../lib/help-api';
 import { clampNote } from '../lib/ticket-actions';
 import type { RoleActionId } from '../lib/role-actions';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -16,6 +16,8 @@ const TITLE: Record<RoleActionId, MessageKey> = {
   send_back: 'role.sendBack',
   approve: 'role.approve',
   nudge: 'role.nudge',
+  void: 'role.void',
+  verify: 'role.confirm',
 };
 
 export const DONE_NOTICE: Record<RoleActionId, MessageKey> = {
@@ -24,6 +26,8 @@ export const DONE_NOTICE: Record<RoleActionId, MessageKey> = {
   send_back: 'role.done.sendBack',
   approve: 'role.done.approve',
   nudge: 'role.done.nudge',
+  void: 'role.done.void',
+  verify: 'role.done.confirm',
 };
 
 const NUDGE_PRESETS: MessageKey[] = ['nudge.preset.update', 'nudge.preset.overdue', 'nudge.preset.eta'];
@@ -82,6 +86,12 @@ export function RoleSheet({
           return;
         case 'nudge':
           await nudgeTicket(ticket.ticket_uid, note || t(preset));
+          return;
+        case 'void':
+          await verifyTicket(ticket.ticket_uid, 'void', note || undefined);
+          return;
+        case 'verify':
+          await verifyTicket(ticket.ticket_uid, 'confirm');
           return;
       }
     },
@@ -165,18 +175,25 @@ export function RoleSheet({
           )}
 
           {action === 'send_back' && <p className="m-0 px-4 pt-3 text-sm ink-muted">{t('review.sendBackHint')}</p>}
+          {action === 'void' && <p className="m-0 px-4 pt-3 text-sm ink-muted">{t('verify.voidHint')}</p>}
+          {action === 'verify' && <p className="m-0 px-4 pt-3 text-sm ink-muted">{t('verify.confirmHint')}</p>}
 
-          <List className="!my-2">
-            <ListInput
-              outline
-              type="textarea"
-              inputId="role-sheet-comment"
-              label={t(action === 'send_back' ? 'sheet.commentRequired' : action === 'nudge' ? 'nudge.custom' : 'sheet.commentOptional')}
-              value={comment}
-              onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setComment(clampNote(e.target.value))}
-              inputClassName="!h-24 resize-none"
-            />
-          </List>
+          {/* Confirm takes no comment; Void's box is its reason. */}
+          {action !== 'verify' && (
+            <List className="!my-2">
+              <ListInput
+                outline
+                type="textarea"
+                inputId="role-sheet-comment"
+                label={t(
+                  action === 'send_back' ? 'sheet.commentRequired' : action === 'nudge' ? 'nudge.custom' : action === 'void' ? 'verify.reasonOptional' : 'sheet.commentOptional',
+                )}
+                value={comment}
+                onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setComment(clampNote(e.target.value))}
+                inputClassName="!h-24 resize-none"
+              />
+            </List>
+          )}
 
           {!online && <p className="m-0 px-4 text-sm ink-bad">{t('sheet.needOnline')}</p>}
           {error && (

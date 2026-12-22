@@ -123,4 +123,10 @@ describe('verifyTicket', () => {
     expect(url).toBe('/api/v1/events/CH-1/actions/void');
     expect(JSON.parse(init.body)).toEqual({ fields: { reason: 'False positive' } });
   });
+
+  it('verifyTicket_voidWithReason_sendsTypedReason', async () => {
+    await verifyTicket('CH-1', 'void', 'Duplicate of CH-0');
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(JSON.parse(init.body)).toEqual({ fields: { reason: 'Duplicate of CH-0' } });
+  });
 });
