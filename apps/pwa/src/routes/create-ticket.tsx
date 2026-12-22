@@ -10,6 +10,7 @@ import { useLang } from '../i18n/react';
 import { problemReport } from '../lib/app-info';
 import { incidentTypeLabel, incidentGroupLabel } from '../i18n/labels';
 import { MsgError, msgOf, type Msg, type MessageKey } from '../i18n';
+import { formatCoords } from '../lib/coords';
 
 const URGENCY_KEYS: Record<'low' | 'medium' | 'high' | 'critical', MessageKey> = {
   low: 'priority.LOW',
@@ -131,7 +132,7 @@ export function CreateTicketPage() {
           <MapPin size={16} aria-hidden="true" className={geo.isFresh ? 'text-primary' : 'opacity-50'} />
           <span>
             {geo.fix
-              ? `${geo.fix.lat.toFixed(6)}, ${geo.fix.lng.toFixed(6)}${geo.accuracy ? ` (±${Math.round(geo.accuracy)} m)` : ''} · ${formatFixAge(geo.ageMs)}`
+              ? `${formatCoords(geo.fix.lat, geo.fix.lng)}${geo.accuracy ? ` (±${Math.round(geo.accuracy)} m)` : ''} · ${formatFixAge(geo.ageMs)}`
               : t('create.noGps')}
           </span>
         </div>

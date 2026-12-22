@@ -34,6 +34,7 @@ import { useLang } from '../i18n/react';
 import { statusLabel, stateLabel, eventLabel, anyStateLabel, sourceLabel } from '../i18n/labels';
 import { formatDateTime } from '../i18n/format';
 import { MsgError, msgOf, type Msg } from '../i18n';
+import { formatCoords } from '../lib/coords';
 
 const STATUS_CLASS: Record<string, string> = {
   default: 'bg-primary/15 text-primary',
@@ -259,7 +260,7 @@ export function TicketDetailPage() {
     return [{ action: b.action, text: t('detail.blockedBy', { action: t(b.labelKey), items }) }];
   });
   const gpsLabel = geo.fix
-    ? `${geo.fix.lat.toFixed(6)}, ${geo.fix.lng.toFixed(6)}${geo.accuracy ? ` (±${Math.round(geo.accuracy)} m)` : ''} · ${formatFixAge(geo.ageMs)}`
+    ? `${formatCoords(geo.fix.lat, geo.fix.lng)}${geo.accuracy ? ` (±${Math.round(geo.accuracy)} m)` : ''} · ${formatFixAge(geo.ageMs)}`
     : t('detail.gpsNone');
   const statusClass = STATUS_CLASS[detail.status ?? ''] ?? STATUS_CLASS.default;
 
@@ -316,7 +317,7 @@ export function TicketDetailPage() {
               linkProps={{ target: '_blank', rel: 'noreferrer', 'aria-label': `${t('detail.location')}: ${t('detail.openMaps')}` }}
               href={`https://maps.google.com/?q=${detail.lat},${detail.lng}`}
               media={<MapPin size={18} aria-hidden="true" style={{ color: 'var(--cyan)' }} />}
-              title={<span className="whitespace-normal">{detail.location_desc || `${detail.lat.toFixed(6)}, ${detail.lng.toFixed(6)}`}</span>}
+              title={<span className="whitespace-normal">{detail.location_desc || formatCoords(detail.lat, detail.lng)}</span>}
               subtitle={t('detail.location')}
               after={t('detail.openMaps')}
             />
