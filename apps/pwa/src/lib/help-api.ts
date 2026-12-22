@@ -37,6 +37,10 @@ export interface TicketListItem {
   sla_breached: boolean;
   /** City Help's SLA band for the list filter, e.g. `overdue` or `due_soon`. */
   sla_stage?: string | null;
+  /** Where the ticket sits in its workflow, e.g. `verify` for AI detections awaiting an Operator. */
+  work_stage?: string | null;
+  /** Evidence images; for an AI detection the first is the detection snapshot. */
+  image_urls?: string[] | null;
 }
 
 export interface TicketDetail extends TicketListItem {
@@ -237,6 +241,17 @@ export async function runTicketAction(uid: string, action: string, comment?: str
   return apiJson<TicketDetail>(actionPath(uid, action), {
     method: 'POST',
     body: JSON.stringify(comment ? { comment } : {}),
+  });
+}
+
+/**
+ * The Operator's quick verdict on an AI detection: confirm it, or void it as a
+ * false positive (City Help reads the void reason from `fields.reason`).
+ */
+export async function verifyTicket(uid: string, action: 'confirm' | 'void'): Promise<TicketDetail> {
+  return apiJson<TicketDetail>(actionPath(uid, action), {
+    method: 'POST',
+    body: JSON.stringify(action === 'void' ? { fields: { reason: 'False positive' } } : {}),
   });
 }
 
