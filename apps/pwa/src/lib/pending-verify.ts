@@ -13,7 +13,10 @@ export interface PendingVerifyOptions {
   onChange?: (held: number) => void;
 }
 
-export function createPendingVerify({ send, delayMs = 5000, onDone, onError, onChange }: PendingVerifyOptions) {
+/** How long a verify swipe waits for Undo before it is sent. */
+export const VERIFY_HOLD_MS = 5000;
+
+export function createPendingVerify({ send, delayMs = VERIFY_HOLD_MS, onDone, onError, onChange }: PendingVerifyOptions) {
   const held = new Map<string, { action: VerifyAction; timer: ReturnType<typeof setTimeout> }>();
 
   /** Drops a held item without sending it; false once it has been sent. */

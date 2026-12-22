@@ -6,8 +6,9 @@ import {
   Actions, ActionsButton, ActionsGroup, ActionsLabel, Block, Button, Chip, List, ListInput, ListItem, Segmented, SegmentedButton, Toast,
 } from 'konsta/react';
 import { listTickets, MAX_QUERY_LENGTH, clampChars, verifyTicket, type TicketListItem } from '../lib/help-api';
-import { createPendingVerify, type VerifyAction } from '../lib/pending-verify';
+import { VERIFY_HOLD_MS, createPendingVerify, type VerifyAction } from '../lib/pending-verify';
 import { VerifyRow, canVerifySwipe } from './verify-row';
+import { UndoRing } from './undo-ring';
 import { ticketRowParts } from './ticket-row';
 import { getAccessToken, getSessionUser } from '../lib/auth';
 import { canCreateTickets } from '../lib/permissions';
@@ -288,7 +289,10 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
         opened={!!verify.toast}
         className="verify-toast"
         button={verify.toast === 'held' ? (
-          <Button clear inline small data-testid="verify-undo" onClick={verify.undo}>{t('verify.undo')}</Button>
+          <span className="flex items-center gap-1">
+            <UndoRing key={verify.swipes} ms={VERIFY_HOLD_MS} />
+            <Button clear inline small data-testid="verify-undo" onClick={verify.undo}>{t('verify.undo')}</Button>
+          </span>
         ) : undefined}
       >
         <span role="status">
@@ -326,6 +330,7 @@ function useVerifySwipes(onSent: () => void) {
   const [held, setHeld] = useState(0);
   const [lastAction, setLastAction] = useState<VerifyAction>('confirm');
   const [failed, setFailed] = useState(false);
+  const [swipes, setSwipes] = useState(0);
   const onSentRef = useRef(onSent);
   onSentRef.current = onSent;
 
@@ -371,8 +376,11 @@ function useVerifySwipes(onSent: () => void) {
     /** Undo is offered only while something is still held, so it can never race a send. */
     toast: held > 0 ? ('held' as const) : failed ? ('failed' as const) : null,
     lastAction,
+    /** Counts swipes so the Undo ring restarts on each one. */
+    swipes,
     swipe(uid: string, action: VerifyAction) {
       show([uid], true);
+      setSwipes((n) => n + 1);
       setLastAction(action);
       setFailed(false);
       pending.add(uid, action);

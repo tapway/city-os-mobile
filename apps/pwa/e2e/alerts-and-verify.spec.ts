@@ -114,6 +114,7 @@ test('operator swipes right to confirm: Undo shows, then one confirm is sent', a
 
   await swipe(page, row, 'right');
   await expect(page.getByTestId('verify-undo')).toBeVisible();
+  await expect(page.getByTestId('verify-undo-ring')).toBeVisible();
   await expect(page.getByTestId('verify-row')).toHaveCount(0);
   expect(actions).toEqual([]);
   await expect.poll(() => actions, { timeout: 8000 }).toEqual(['POST /api/v1/events/CH-2026-00101/actions/confirm']);
