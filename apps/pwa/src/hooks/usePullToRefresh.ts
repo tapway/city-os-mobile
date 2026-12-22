@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { pullDistance, shouldRefresh } from '../lib/pull-to-refresh';
 
-/** Pull the scrolling element down from its top to reload what is on screen. */
-export function usePullToRefresh(ref: RefObject<HTMLElement | null>, onRefresh: () => Promise<unknown>) {
+/** Pull the scrolling element down from its top to reload what is on screen; off while `enabled` is false. */
+export function usePullToRefresh(ref: RefObject<HTMLElement | null>, onRefresh: () => Promise<unknown>, enabled = true) {
   const [distance, setDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const busy = useRef(false);
   const latest = useRef(onRefresh);
   latest.current = onRefresh;
+  const on = useRef(enabled);
+  on.current = enabled;
 
   useEffect(() => {
     const el = ref.current;
@@ -16,7 +18,7 @@ export function usePullToRefresh(ref: RefObject<HTMLElement | null>, onRefresh: 
     let last = 0;
 
     const onStart = (e: TouchEvent) => {
-      startY = busy.current || e.touches.length !== 1 ? null : e.touches[0]!.clientY;
+      startY = !on.current || busy.current || e.touches.length !== 1 ? null : e.touches[0]!.clientY;
     };
     const onMove = (e: TouchEvent) => {
       if (startY === null) return;

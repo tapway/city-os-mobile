@@ -15,7 +15,7 @@ import { authNotice, syncNotice, otherUserNotice, photoDroppedNotice, lockedNoti
 import { useLang } from '../i18n/react';
 import { AppHeader } from './app-header';
 import { SignOutContext } from './profile';
-import { useUnreadAlerts } from '../hooks/useUnreadAlerts';
+import { notifyAlertsChanged, useUnreadAlerts } from '../hooks/useUnreadAlerts';
 import { usePushLifecycle } from '../hooks/usePushLifecycle';
 import { disableDeviceAlerts } from '../lib/push-api';
 
@@ -68,17 +68,30 @@ export function RootLayout() {
     setHideDock(false);
     lastY.current = 0;
   }, [location.pathname]);
-  const pull = usePullToRefresh(mainRef, () => queryClient.invalidateQueries({ refetchType: 'active' }));
+  // Pull to refresh only where it reloads what you see: Work, a ticket, Alerts. Not on Map (it would fight
+  // dragging the map), Report (a form) or Profile.
+  const canPull = /^\/($|tickets|notifications)/.test(location.pathname);
+  const pull = usePullToRefresh(
+    mainRef,
+    () => {
+      notifyAlertsChanged();
+      return queryClient.invalidateQueries({ refetchType: 'active' });
+    },
+    canPull,
+  );
   const isActive = (path: string) =>
     path === '/tickets'
       ? location.pathname === '/' || location.pathname.startsWith('/tickets')
       : location.pathname.startsWith(path);
-  // Dock tabs slide toward the tab you picked (view transition; the CSS skips it under reduced motion).
-  const go = (to: (typeof TABS)[number]) => {
-    const from = TABS.findIndex((p) => isActive(p));
-    document.documentElement.dataset.navDir = TABS.indexOf(to) < from ? 'back' : 'forward';
-    void navigate({ to, viewTransition: true });
-  };
+  const go = (to: (typeof TABS)[number]) => void navigate({ to });
+  // A new tab slides in from the side of the tab you came from (CSS; none under reduced motion).
+  const tab = TABS.findIndex((p) => isActive(p));
+  const lastTab = useRef(tab);
+  const slide = useRef<'page-in' | 'page-in page-in-back'>('page-in');
+  if (lastTab.current !== tab) {
+    slide.current = tab < lastTab.current ? 'page-in page-in-back' : 'page-in';
+    lastTab.current = tab;
+  }
 
   return (
     <>
@@ -188,7 +201,9 @@ export function RootLayout() {
           </div>
         )}
         <SignOutContext.Provider value={signOut}>
-          <Outlet />
+          <div key={tab} className={slide.current}>
+            <Outlet />
+          </div>
         </SignOutContext.Provider>
       </main>
       {!isLogin && (

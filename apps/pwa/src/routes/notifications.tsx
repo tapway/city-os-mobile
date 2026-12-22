@@ -12,7 +12,7 @@ import {
 import { canEnable, pushState, PUSH_STATE_KEY, type PushEnv, type PushState } from '../lib/push-state';
 import { formatDateTime } from '../i18n/format';
 import { useLang } from '../i18n/react';
-import { useUnreadAlerts, notifyAlertsChanged } from '../hooks/useUnreadAlerts';
+import { ALERTS_CHANGED, useUnreadAlerts, notifyAlertsChanged } from '../hooks/useUnreadAlerts';
 
 const isIos = () =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -57,7 +57,13 @@ export function NotificationsPage() {
     load();
     const onVisible = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { alive = false; document.removeEventListener('visibilitychange', onVisible); };
+    // Pull to refresh and read receipts announce a change: show the server's list again.
+    window.addEventListener(ALERTS_CHANGED, load);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener(ALERTS_CHANGED, load);
+    };
     // t is stable per language; re-running on language change is cheap and keeps the error text right.
   }, [t]);
 
