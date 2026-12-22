@@ -7,6 +7,7 @@ Keycloak is mocked with respx; nothing here touches the network.
 import base64
 import json
 import logging
+import secrets
 from urllib.parse import parse_qs
 
 import httpx
@@ -17,7 +18,8 @@ from fastapi.testclient import TestClient
 from src.main import app
 from src.settings import settings
 
-PASSWORD = "s3cret-Pw-do-not-log"
+# A fresh made-up value each run: the tests only check it is passed on and never echoed or logged.
+PASSWORD = secrets.token_urlsafe(16)
 
 
 def _jwt(payload: dict) -> str:
