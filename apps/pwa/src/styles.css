@@ -360,8 +360,10 @@ input[type='search']::-webkit-search-cancel-button, input[type='search']::-webki
 .verify-toast { bottom: calc(88px + var(--k-safe-area-bottom, env(safe-area-inset-bottom))); }
 
 /* Undo ring (undo-ring.tsx): drains from full to empty while the swipe is held. */
-.undo-ring { transform: rotate(-90deg); flex: none; }
+.undo-ring { position: relative; display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; }
+.undo-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .undo-ring circle { fill: none; stroke-width: 2.5; }
+.undo-ring-digit { font-size: 13px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .undo-ring-track { stroke: currentColor; opacity: 0.2; }
 .undo-ring-arc {
   stroke: currentColor; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0;

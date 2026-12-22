@@ -290,8 +290,8 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
         className="verify-toast"
         button={verify.toast === 'held' ? (
           <span className="flex items-center gap-1">
-            <UndoRing key={verify.swipes} ms={VERIFY_HOLD_MS} />
             <Button clear inline small data-testid="verify-undo" onClick={verify.undo}>{t('verify.undo')}</Button>
+            <UndoRing key={verify.swipes} ms={VERIFY_HOLD_MS} />
           </span>
         ) : undefined}
       >
