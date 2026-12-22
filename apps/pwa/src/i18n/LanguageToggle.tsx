@@ -13,7 +13,7 @@ export function LanguageToggle() {
       aria-pressed={lang === l}
       aria-label={t(l === 'en' ? 'lang.switchToEn' : 'lang.switchToMs')}
       onClick={() => setLang(l)}
-      className="!min-h-11 !min-w-11"
+      className="!h-7 !min-h-0 !min-w-10 !px-2.5 !text-xs"
     >
       {t(l === 'en' ? 'lang.en' : 'lang.ms')}
     </SegmentedButton>

@@ -163,8 +163,8 @@ describe('status / state labels', () => {
 describe('messages stored as key + vars', () => {
   it('re-translate when the language changes', () => {
     const m = msgOf('login.error.401');
-    expect(translateMsg('ms', m)).toBe('Nama pengguna atau kata laluan tidak sah.');
-    expect(translateMsg('en', m)).toMatch(/Incorrect username or password/);
+    expect(translateMsg('ms', m)).toBe('Nama pengguna atau kata laluan salah.');
+    expect(translateMsg('en', m)).toMatch(/Wrong username or password/);
   });
 
   it('carries variables', () => {

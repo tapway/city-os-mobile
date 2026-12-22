@@ -171,6 +171,7 @@ def _identity_claims(tokens: dict) -> dict:
     so this identity is for display and for the app's own attribution, not for
     authorisation.
     """
+    decoded = []
     for key in ("id_token", "access_token"):
         token = tokens.get(key)
         if not token:
@@ -178,18 +179,27 @@ def _identity_claims(tokens: dict) -> dict:
         try:
             payload = token.split(".")[1]
             payload += "=" * (-len(payload) % 4)
-            claims = json.loads(base64.urlsafe_b64decode(payload))
+            decoded.append(json.loads(base64.urlsafe_b64decode(payload)))
         except Exception:  # malformed payload — try the next token
             continue
+    for claims in decoded:
         username, sub = claims.get("preferred_username"), claims.get("sub")
         if username or sub:
             return {
                 "sub": sub,
                 "username": username,
                 "name": claims.get("name"),
-                "roles": (claims.get("realm_access") or {}).get("roles", []),
+                # The ID token may carry no roles; the access token does.
+                "roles": sorted({role for c in decoded for role in _token_roles(c)}),
             }
     return {}
+
+
+def _token_roles(claims: dict) -> list[str]:
+    """Realm roles plus the City Help client roles (where its permissions live)."""
+    realm = (claims.get("realm_access") or {}).get("roles")
+    client = ((claims.get("resource_access") or {}).get("city-help") or {}).get("roles")
+    return [r for roles in (realm, client) if isinstance(roles, list) for r in roles if isinstance(r, str)]
 
 
 def _set_identity_cookie(response: Response, tokens: dict) -> None:
@@ -358,20 +368,25 @@ def _reject_foreign_origin(request: Request) -> None:
         raise HTTPException(403, "Origin not allowed")
 
 
-def _credentials(payload: object) -> tuple[str, str]:
+def _credentials(payload: object) -> tuple[str, str, str | None]:
     """Validate by hand: FastAPI's default 422 body echoes the offending input,
-    which here would put the password in the response."""
+    which here would put the password in the response.
+
+    The optional `code` is the one-time code from an authenticator app. Spaces
+    are removed (people type "123 456"); empty means none.
+    """
     if not isinstance(payload, dict):
         raise HTTPException(422, "Username and password are required")
-    username, password = payload.get("username"), payload.get("password")
+    username, password, code = payload.get("username"), payload.get("password"), payload.get("code")
     if (
         not isinstance(username, str)
         or not isinstance(password, str)
         or not username.strip()
         or not password.strip()
+        or not (code is None or isinstance(code, str))
     ):
         raise HTTPException(422, "Username and password are required")
-    return username.strip(), password
+    return username.strip(), password, "".join((code or "").split()) or None
 
 
 @router.post(
@@ -400,10 +415,10 @@ async def password_login(request: Request):
         payload = await request.json()
     except ValueError:
         raise HTTPException(422, "Username and password are required")
-    username, password = _credentials(payload)
+    username, password, code = _credentials(payload)
 
     try:
-        tokens = await password_grant(username, password)
+        tokens = await password_grant(username, password, totp=code)
     except PasswordGrantRejected as rejected:
         if rejected.reason == "account_setup_required":
             raise HTTPException(
