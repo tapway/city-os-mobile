@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   fetchAuthMode,
   submitPasswordLogin,
-  createPasswordLoginController,
   LOGIN_ERROR_KEYS,
   loginErrorKey,
 } from '../src/lib/password-login';
@@ -64,15 +63,6 @@ describe('submitPasswordLogin', () => {
     expect(getAccessToken()).toBeNull();
   });
 
-  it('sends the one-time code only when one is given', async () => {
-    const f = vi.fn().mockResolvedValue(reply(200, { access_token: 'tok', expires_in: 300 }));
-    vi.stubGlobal('fetch', f);
-    await submitPasswordLogin('u', 'p', '123456');
-    expect(JSON.parse(f.mock.calls[0]![1].body)).toEqual({ username: 'u', password: 'p', code: '123456' });
-    await submitPasswordLogin('u', 'p', '  ');
-    expect(JSON.parse(f.mock.calls[1]![1].body)).toEqual({ username: 'u', password: 'p' });
-  });
-
   it('treats a network failure like 503', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     expect(await submitPasswordLogin('a', 'b')).toEqual({ ok: false, messageKey: 'login.error.503' });
@@ -86,65 +76,24 @@ describe('submitPasswordLogin', () => {
   });
 });
 
-describe('createPasswordLoginController', () => {
-  it('ignores a second submit while the first is in flight', async () => {
-    let release!: (v: { ok: true }) => void;
-    const submit = vi.fn(() => new Promise<{ ok: true }>((r) => (release = r)));
-    const onSuccess = vi.fn();
-    const c = createPasswordLoginController({ submit, onSuccess });
-
-    const first = c.submit('u', 'p');
-    expect(c.getState().busy).toBe(true);
-    await c.submit('u', 'p'); // double tap
-    expect(submit).toHaveBeenCalledTimes(1);
-
-    release({ ok: true });
-    await first;
-    expect(c.getState().busy).toBe(false);
-    expect(onSuccess).toHaveBeenCalledTimes(1);
-  });
-
-  it('surfaces the error, clears it on the next attempt, and frees the form', async () => {
-    const submit = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: false, messageKey: 'login.error.401' })
-      .mockResolvedValueOnce({ ok: true });
-    const onSuccess = vi.fn();
-    const c = createPasswordLoginController({ submit, onSuccess });
-    const seen: (string | null)[] = [];
-    c.subscribe(() => seen.push(c.getState().error));
-
-    await c.submit('u', 'p');
-    expect(c.getState()).toEqual({ busy: false, error: 'login.error.401' });
-    expect(onSuccess).not.toHaveBeenCalled();
-
-    await c.submit('u', 'p');
-    expect(seen).toContain(null); // cleared when the retry started
-    expect(onSuccess).toHaveBeenCalledTimes(1);
-  });
-
-  it('passes the one-time code through to the server call', async () => {
-    const submit = vi.fn().mockResolvedValue({ ok: true });
-    const c = createPasswordLoginController({ submit, onSuccess: vi.fn() });
-    await c.submit('u', 'p', '123456');
-    expect(submit).toHaveBeenCalledWith('u', 'p', '123456');
-  });
-
-  it('does not call the server for blank fields', async () => {
-    const submit = vi.fn();
-    const c = createPasswordLoginController({ submit, onSuccess: vi.fn() });
-    await c.submit('  ', 'pw');
-    await c.submit('u', '');
-    expect(submit).not.toHaveBeenCalled();
-    expect(c.getState().error).toBe('login.error.422');
-  });
-});
+// Controller tests (Next, then code): tests/otp-login.test.ts.
 
 describe('PasswordLoginFields markup', () => {
   const render = (props: { busy: boolean; error: 'login.error.401' | null }) =>
     // React's server renderer keeps camelCase prop names (autoComplete); the DOM
     // attribute is case-insensitive, so compare lower-cased.
-    renderToStaticMarkup(createElement(PasswordLoginFields, { ...props, onSubmit: () => {} })).toLowerCase();
+    renderToStaticMarkup(
+      createElement(PasswordLoginFields, {
+        ...props,
+        step: 'credentials',
+        username: '',
+        showNoCode: true,
+        onNext: () => {},
+        onCode: () => {},
+        onSkipCode: () => {},
+        onBack: () => {},
+      }),
+    ).toLowerCase();
 
   it('has labelled, autofill-friendly inputs', () => {
     const html = render({ busy: false, error: null });
@@ -156,14 +105,6 @@ describe('PasswordLoginFields markup', () => {
     expect(html).toContain('inputmode="text"');
     expect(html).toContain('autocapitalize="none"');
     expect(html).not.toContain('role="alert"');
-  });
-
-  it('has an optional one-time code input for accounts with an authenticator app', () => {
-    const html = render({ busy: false, error: null });
-    expect(html).toMatch(/<label[^>]*for="login-code"[^>]*>one-time code/);
-    expect(html).toContain('autocomplete="one-time-code"');
-    expect(html).toContain('inputmode="numeric"');
-    expect(html).not.toMatch(/id="login-code"[^>]*required/);
   });
 
   it('shows the error inline as an alert', () => {
