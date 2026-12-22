@@ -355,3 +355,6 @@ input[type='search']::-webkit-search-cancel-button, input[type='search']::-webki
 .dark .swipe-front { background: var(--k-color-md-dark-surface-1); }
 .swipe-front-rest { transition: transform 180ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .swipe-front-rest { transition: none; } }
+
+/* Verify Undo bar sits above the dock. */
+.verify-toast { bottom: calc(88px + var(--k-safe-area-bottom, env(safe-area-inset-bottom))); }

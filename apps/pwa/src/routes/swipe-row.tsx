@@ -59,7 +59,7 @@ export function SwipeRow({ left, right, onSwipe, disabled, children }: SwipeRowP
   const shown = dx < 0 ? left : dx > 0 ? right : undefined;
 
   return (
-    <div className="swipe-row" data-testid="swipe-row">
+    <div className="swipe-row" data-testid="swipe-row" data-disabled={disabled ? 'true' : undefined}>
       {shown && (
         <div aria-hidden="true" className={`swipe-under swipe-under-${shown.tone} ${dx < 0 ? 'justify-end' : 'justify-start'}`}>
           {shown.label}
