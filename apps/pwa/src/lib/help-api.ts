@@ -6,7 +6,7 @@
  * the API is inconsistent about the `/v1` segment — tickets and incident types
  * live outside it while events and workflows live inside it.
  */
-import { apiFetch, apiJson, apiUpload } from './api';
+import { ApiError, apiFetch, apiJson, apiUpload } from './api';
 
 // ---------------------------------------------------------------- /api/v1/events
 
@@ -32,6 +32,11 @@ export interface TicketListItem {
   location_desc: string | null;
   created_at: string | null;
   updated_at: string | null;
+  assigned_to: string | null;
+  sla_deadline: string | null;
+  sla_breached: boolean;
+  /** City Help's SLA band for the list filter, e.g. `overdue` or `due_soon`. */
+  sla_stage?: string | null;
 }
 
 export interface TicketDetail extends TicketListItem {
@@ -39,9 +44,6 @@ export interface TicketDetail extends TicketListItem {
   workflow_state: string | null;
   domain: string | null;
   jira_issue_key: string | null;
-  assigned_to: string | null;
-  sla_deadline: string | null;
-  sla_breached: boolean;
   is_locked: boolean;
   image_urls: string[] | null;
   camera_id: string | null;
@@ -92,6 +94,15 @@ export interface ListTicketsParams {
   assignee?: 'me';
   /** workflow_state, e.g. `dispatch` (waiting to be accepted). */
   state?: string;
+  /** Workflow stage, the role inbox filter. */
+  stage?: 'intake' | 'dispatch' | 'handling' | 'review';
+  /** `sla` = nearest deadline first. */
+  sort?: 'created' | 'sla';
+  /** Only tickets that are not resolved or closed. */
+  open?: boolean;
+  sla_stage?: string;
+  /** `west,south,east,north`. */
+  bbox?: string;
   limit?: number;
   offset?: number;
 }
@@ -107,6 +118,11 @@ export function listTicketsQuery(params: ListTicketsParams = {}): string {
   if (params.lane) search.set('lane', params.lane);
   if (params.assignee) search.set('assignee', params.assignee);
   if (params.state) search.set('state', params.state);
+  if (params.stage) search.set('stage', params.stage);
+  if (params.sort) search.set('sort', params.sort);
+  if (params.open) search.set('open', 'true');
+  if (params.sla_stage) search.set('sla_stage', params.sla_stage);
+  if (params.bbox) search.set('bbox', params.bbox);
   search.set('limit', String(params.limit ?? 25));
   search.set('offset', String(params.offset ?? 0));
   return search.toString();
@@ -222,6 +238,102 @@ export async function runTicketAction(uid: string, action: string, comment?: str
     method: 'POST',
     body: JSON.stringify(comment ? { comment } : {}),
   });
+}
+
+const eventPath = (uid: string) => `/api/v1/events/${encodeURIComponent(uid)}`;
+
+/** Reviewer's decision on a resolved ticket. */
+export async function reviewTicket(
+  uid: string,
+  decision: 'approve' | 'reject',
+  comments?: string,
+): Promise<{ ticket_uid: string; status: string; decision: string }> {
+  return apiJson(`${eventPath(uid)}/review`, {
+    method: 'POST',
+    body: JSON.stringify({ decision, ...(comments ? { comments } : {}) }),
+  });
+}
+
+/** Supervisor's nudge: a supervision request on the ticket. */
+export async function nudgeTicket(uid: string, comments: string): Promise<{ id: number; status: string }> {
+  return apiJson('/api/v1/supervisions', {
+    method: 'POST',
+    body: JSON.stringify({ ticket_uid: uid, comments }),
+  });
+}
+
+/**
+ * Dispatcher assigns to a department. City Help's plain `assign` makes the
+ * caller the assignee, so the phone uses `assign_department`.
+ */
+export async function assignDepartment(uid: string, departmentId: number, comment?: string): Promise<TicketDetail> {
+  return apiJson<TicketDetail>(actionPath(uid, 'assign_department'), {
+    method: 'POST',
+    body: JSON.stringify({ ...(comment ? { comment } : {}), fields: { department_id: departmentId } }),
+  });
+}
+
+export interface Department {
+  id: number;
+  name: string;
+  name_en: string | null;
+  code: string;
+  is_active: boolean;
+  kind: string;
+}
+
+export async function listDepartments(): Promise<Department[]> {
+  const raw = await apiJson<Department[]>('/api/v1/departments');
+  return Array.isArray(raw) ? raw : [];
+}
+
+/** Live JPEG from the ticket's camera, as a data URL. Takes the numeric ticket id. */
+export async function getSnapshot(id: number): Promise<{ event_id: number; snapshot: string }> {
+  return apiJson(`/api/v1/events/${id}/snapshot`);
+}
+
+export interface DedupMatch {
+  ticket_uid: string;
+  title: string | null;
+  status: string;
+  distance_m: number;
+  created_at: string | null;
+}
+
+export interface DedupResult {
+  is_duplicate: boolean;
+  matched_ticket_uid?: string | null;
+  matches?: DedupMatch[];
+  radius_m?: number;
+  window_minutes?: number;
+}
+
+/** Open tickets of the same type near a point, before a new report is sent. */
+export async function dedupCheck(lat: number, lng: number, incidentTypeCode: string): Promise<DedupResult> {
+  return apiJson<DedupResult>('/api/v1/events/dedup-check', {
+    method: 'POST',
+    body: JSON.stringify({ lat, lng, incident_type_code: incidentTypeCode }),
+  });
+}
+
+export interface CameraOption {
+  camera_code: string;
+  name: string;
+  area_code: string | null;
+  lat: number | null;
+  lng: number | null;
+  online_status: string | null;
+}
+
+/** Cameras for the Report picker; `null` while City Help lacks the route (tapway/city-help-2.0#416). */
+export async function listCameraOptions(): Promise<CameraOption[] | null> {
+  try {
+    const raw = await apiJson<CameraOption[]>('/api/v1/cameras/options');
+    return Array.isArray(raw) ? raw : [];
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 }
 
 export function registerPath(uid: string): string {
