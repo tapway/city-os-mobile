@@ -10,6 +10,7 @@ import { getAccessToken, getSessionUser } from '../lib/auth';
 import { canCreateTickets } from '../lib/permissions';
 import { filterTestId, resolveDefaultView, type DefaultView } from '../lib/ticket-filters';
 import { INBOXES, inboxRoles, type InboxRole } from '../lib/work-inbox';
+import { lastWorkRole, rememberWorkRole } from '../lib/map-pins';
 import { TIME_RANGES, inRange, type TimeRange } from '../lib/time-range';
 import { slaInfo } from '../lib/sla-text';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -38,7 +39,11 @@ export function TicketsPage() {
   const found = inboxRoles(roles);
   // A user with none of the five roles still gets a list; the server decides what they may read.
   const inboxes: InboxRole[] = found.length ? found : [canCreateTickets(roles) ? 'operator' : 'supervisor'];
-  const [role, setRole] = useState<InboxRole>(inboxes[0]!);
+  const [role, setRoleState] = useState<InboxRole>(() => lastWorkRole(inboxes) ?? inboxes[0]!);
+  const setRole = (r: InboxRole) => {
+    rememberWorkRole(r);
+    setRoleState(r);
+  };
 
   useEffect(() => {
     if (!getAccessToken()) navigate({ to: '/login' });

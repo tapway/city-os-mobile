@@ -77,7 +77,16 @@ export const en = {
   'nav.tickets': 'Work',
   'nav.map': 'Map',
   'nav.reportProblem': 'Report A Problem',
-  'map.soon': 'Map Coming Soon',
+  'map.count': '{count} tickets in {inbox}',
+  'map.loadError': 'Could not load tickets for the map.',
+  'map.loading': 'Loading map',
+  'map.you': 'You are here',
+  'map.overdue': 'overdue',
+  'map.overdueLabel': 'Overdue',
+  'map.legend.open': 'Open',
+  'map.close': 'Close',
+  'map.openTicket': 'Open Ticket',
+  'map.directions': 'Directions',
 
   // Offline banner
   'offline.syncing': 'Syncing {pending} queued update(s)…',
