@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type UIEvent } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { Tabbar, TabbarLink } from 'konsta/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { List, Bell, User, Plus, RefreshCw } from 'lucide-react';
+import { ClipboardList, Map as MapIcon, Bell, User, Plus, RefreshCw } from 'lucide-react';
 import { logout, getSessionUser } from '../lib/auth';
 import { signOutEverywhere } from '../lib/account-api';
 import { canCreateTickets } from '../lib/permissions';
@@ -10,6 +10,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useOfflineSync } from '../hooks/useOfflineSync';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { PULL_THRESHOLD } from '../lib/pull-to-refresh';
+import { dockHidden, DOCK_STEP } from '../lib/dock-scroll';
 import { authNotice, syncNotice, otherUserNotice, photoDroppedNotice, lockedNotice, logoutWarning } from '../lib/offline-queue';
 import { useLang } from '../i18n/react';
 import { AppHeader } from './app-header';
@@ -56,6 +57,17 @@ export function RootLayout() {
   const mainRef = useRef<HTMLElement>(null);
   const queryClient = useQueryClient();
   // Reloads what is on screen: the open ticket and its activity, or the ticket list.
+  const [hideDock, setHideDock] = useState(false);
+  const lastY = useRef(0);
+  const onScroll = (e: UIEvent<HTMLElement>) => {
+    const y = e.currentTarget.scrollTop;
+    setHideDock((hidden) => dockHidden(lastY.current, y, hidden));
+    if (Math.abs(y - lastY.current) >= DOCK_STEP) lastY.current = y;
+  };
+  useEffect(() => {
+    setHideDock(false);
+    lastY.current = 0;
+  }, [location.pathname]);
   const pull = usePullToRefresh(mainRef, () => queryClient.invalidateQueries({ refetchType: 'active' }));
   const isActive = (path: string) =>
     path === '/tickets'
@@ -94,7 +106,7 @@ export function RootLayout() {
     {/* Hidden, not unmounted, so pull to refresh keeps its element. */}
     <div className="app-shell" style={{ background: 'var(--bg-deep)', display: locked ? 'none' : undefined }}>
       {!isLogin && <AppHeader />}
-      <main className="app-content" ref={mainRef}>
+      <main className={isLogin ? 'app-content' : 'app-content has-dock'} ref={mainRef} onScroll={isLogin ? undefined : onScroll}>
         {(pull.distance > 0 || pull.refreshing) && (
           <div
             aria-hidden="true"
@@ -202,23 +214,34 @@ export function RootLayout() {
         </SignOutContext.Provider>
       </main>
       {!isLogin && (
-        <Tabbar labels icons className="!relative shrink-0" aria-label={t('nav.aria')}>
+        <Tabbar labels icons className={`dock !absolute bottom-0 left-0 z-10 ${hideDock ? 'dock-hidden' : ''}`} aria-label={t('nav.aria')}>
           <TabbarLink
             active={isActive('/tickets')}
             onClick={() => navigate({ to: '/tickets' })}
-            icon={<List size={24} aria-hidden="true" />}
+            icon={<ClipboardList size={24} aria-hidden="true" />}
             label={t('nav.tickets')}
             aria-current={isActive('/tickets') ? 'page' : undefined}
           />
+          <TabbarLink
+            active={isActive('/map')}
+            onClick={() => navigate({ to: '/map' })}
+            icon={<MapIcon size={24} aria-hidden="true" />}
+            label={t('nav.map')}
+            aria-current={isActive('/map') ? 'page' : undefined}
+          />
           {showCreate && (
-            <TabbarLink
-              active={isActive('/create-ticket')}
-              onClick={() => navigate({ to: '/create-ticket' })}
-              icon={<Plus size={24} aria-hidden="true" />}
-              label={t('nav.report')}
-              aria-label={t('nav.report')}
-              aria-current={isActive('/create-ticket') ? 'page' : undefined}
-            />
+            <div className="flex flex-1 items-center justify-center">
+              <button
+                type="button"
+                className="dock-plus"
+                onClick={() => navigate({ to: '/create-ticket' })}
+                aria-label={t('nav.reportProblem')}
+                aria-current={isActive('/create-ticket') ? 'page' : undefined}
+                data-testid="dock-plus"
+              >
+                <Plus size={28} aria-hidden="true" />
+              </button>
+            </div>
           )}
           <TabbarLink
             active={isActive('/notifications')}

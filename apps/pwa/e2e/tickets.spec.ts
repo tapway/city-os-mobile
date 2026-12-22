@@ -154,9 +154,11 @@ test.describe('PWA shell', () => {
   test('bottom navigation exposes the field-officer sections', async ({ page }) => {
     await login(page);
     const nav = page.getByRole('navigation', { name: /main navigation/i });
-    await expect(nav.getByRole('link', { name: /tickets/i })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /profile/i })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /report an incident/i })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^work$/i })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^map$/i })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^alerts/i })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^profile$/i })).toBeVisible();
+    await expect(nav.getByRole('button', { name: /report a problem/i })).toBeVisible();
   });
 });
 

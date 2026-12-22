@@ -17,6 +17,7 @@ import { TicketDetailPage } from './routes/ticket.$id';
 import { ProfilePage } from './routes/profile';
 import { CreateTicketPage } from './routes/create-ticket';
 import { NotificationsPage } from './routes/notifications';
+import { MapPage } from './routes/map';
 import { initLang } from './i18n';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
@@ -117,6 +118,13 @@ const notificationsRoute = createRoute({
   beforeLoad: () => requireAuth({}),
 });
 
+const mapRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/map',
+  component: MapPage,
+  beforeLoad: () => requireAuth({}),
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   indexRoute,
@@ -125,6 +133,7 @@ const routeTree = rootRoute.addChildren([
   profileRoute,
   createTicketRoute,
   notificationsRoute,
+  mapRoute,
 ]);
 
 const router = createRouter({ routeTree });
