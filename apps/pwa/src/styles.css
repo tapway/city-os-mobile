@@ -253,17 +253,9 @@ html.dark body::before {
   display: inline-block;
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 4px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--ink-faint);
-  border-radius: 2px;
-}
+/* No visible scrollbars anywhere; touch scrolling still works. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
 
 /* Work list: status chips, SLA ink, filter chip row, loading skeleton. */
 .chip-status { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; }
@@ -280,8 +272,7 @@ html.dark body::before {
 .ink-bad { color: var(--bad-ink); }
 .ink-warn { color: var(--warn-ink); }
 .ink-muted { color: var(--muted); }
-.chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 8px; scrollbar-width: none; }
-.chip-row::-webkit-scrollbar { display: none; }
+.chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 8px; }
 .skeleton { border-radius: 8px; background: color-mix(in srgb, currentColor 10%, transparent); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.45; } }
 
@@ -320,4 +311,25 @@ html.dark .dock-plus { background: var(--k-color-md-dark-primary); color: var(--
 ::view-transition-old(root), ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+/* A text box that grows with its text instead of scrolling inside (create-ticket growToFit). */
+.grow-text { height: auto; min-height: 72px; resize: none; overflow: hidden; field-sizing: content; }
+
+/* Dock: no Material touch ripple on the tabs. */
+.dock .k-touch-ripple-wave { display: none; }
+
+/* Dock tab changes: the page slides toward the tab picked; header and dock stay put. */
+.app-content.has-dock { view-transition-name: page; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-old(page) { animation: 160ms cubic-bezier(0.3, 0, 0.8, 0.15) both page-out; }
+::view-transition-new(page) { animation: 280ms cubic-bezier(0.05, 0.7, 0.1, 1) both page-in; }
+html[data-nav-dir='back']::view-transition-old(page) { animation-name: page-out-back; }
+html[data-nav-dir='back']::view-transition-new(page) { animation-name: page-in-back; }
+@keyframes page-out { to { opacity: 0; transform: translateX(-32px); } }
+@keyframes page-in { from { opacity: 0; transform: translateX(32px); } }
+@keyframes page-out-back { to { opacity: 0; transform: translateX(32px); } }
+@keyframes page-in-back { from { opacity: 0; transform: translateX(-32px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page), ::view-transition-new(page) { animation: none; }
 }

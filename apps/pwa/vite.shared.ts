@@ -21,6 +21,8 @@ export const pwaOptions: Partial<VitePWAOptions> = {
       swSrc: 'src/sw.ts',
       swDest: 'dist/sw.js',
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+      // .mjs: the MapLibre worker, so the Map tab opens offline too.
+      globPatterns: ['**/*.{js,mjs,css,html}'],
     },
     manifest: {
       name: 'City OS Operations',

@@ -4,7 +4,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { Block, BlockTitle, List, ListButton, ListItem, Toggle } from 'konsta/react';
 import { getAccessToken, getSessionUser } from '../lib/auth';
 import { getTheme, setTheme } from '../lib/theme';
-import { clearLock, enrolLock, lockCredential, lockSupported, lockUser, saveLock, setUnlocked } from '../lib/app-lock';
 import { useLang } from '../i18n/react';
 import { type MessageKey } from '../i18n';
 import { appInfo } from '../lib/app-info';
@@ -44,14 +43,6 @@ export function ProfilePage() {
     await signOut(true).catch(() => setEverywhereError(true));
   };
   const [dark, setDark] = useState(() => getTheme() === 'dark');
-  const lockId = lockUser(user);
-  const [lockOn, setLockOn] = useState(() => !!lockCredential(lockId));
-  const [lockAvailable, setLockAvailable] = useState(false);
-  const [lockBusy, setLockBusy] = useState(false);
-  const [lockError, setLockError] = useState(false);
-  useEffect(() => {
-    void lockSupported().then(setLockAvailable);
-  }, []);
 
   const info = appInfo();
   const [checking, setChecking] = useState(false);
@@ -64,26 +55,6 @@ export function ProfilePage() {
     await reg?.update().catch(() => undefined);
     await Promise.race([takenOver, new Promise((resolve) => setTimeout(resolve, reg?.installing ? 5000 : 500))]);
     window.location.reload();
-  };
-
-  const toggleLock = async () => {
-    if (!lockId) return;
-    setLockError(false);
-    if (lockOn) {
-      clearLock();
-      setLockOn(false);
-      return;
-    }
-    setLockBusy(true);
-    try {
-      saveLock(lockId, await enrolLock(lockId, user?.name || lockId));
-      setUnlocked(true); // just checked: do not lock this session straight away
-      setLockOn(true);
-    } catch {
-      setLockError(true);
-    } finally {
-      setLockBusy(false);
-    }
   };
 
   useEffect(() => {
@@ -161,26 +132,7 @@ export function ProfilePage() {
             />
           }
         />
-        <ListItem
-          label={lockAvailable}
-          innerClassName="!min-h-11"
-          title={
-            <div className="min-w-0 flex-1 font-normal">
-              <div>{t('profile.appLock')}</div>
-              <div className="whitespace-normal text-sm opacity-60">
-                {lockAvailable ? t('profile.appLockHint') : t('profile.appLockNotAvailable')}
-              </div>
-            </div>
-          }
-          titleWrapClassName="!items-center gap-3"
-          after={
-            lockAvailable && (
-              <Toggle component="div" checked={lockOn} disabled={lockBusy} onChange={() => void toggleLock()} />
-            )
-          }
-        />
       </List>
-      {lockError && <p role="alert" className="mx-4 text-sm" style={{ color: 'var(--danger)' }}>{t('profile.appLockFailed')}</p>}
 
       <BlockTitle>{t('profile.help')}</BlockTitle>
       <List strong inset>

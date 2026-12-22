@@ -17,7 +17,6 @@ export function snapshotQuery(id: number) {
 }
 
 interface ViewProps {
-  cameraId: string;
   /** Data URL of the still, or null while loading or when the camera is offline. */
   src: string | null;
   failed: boolean;
@@ -28,14 +27,14 @@ interface ViewProps {
 }
 
 /** Presentational: a still image from the ticket's camera. No live video. */
-export function CameraSnapshotView({ cameraId, src, failed, busy, takenAt, onRefresh }: ViewProps) {
+export function CameraSnapshotView({ src, failed, busy, takenAt, onRefresh }: ViewProps) {
   const { t } = useLang();
   const time = formatTime(takenAt);
   return (
     <>
       <BlockTitle className="flex items-center gap-2">
         <Camera size={18} aria-hidden="true" />
-        {t('camera.title')} · <span className="num">{cameraId}</span>
+        {t('camera.title')}
       </BlockTitle>
       <Block strong inset className="!p-0 overflow-hidden" data-testid="camera-card">
         {failed && !busy ? (
@@ -54,11 +53,11 @@ export function CameraSnapshotView({ cameraId, src, failed, busy, takenAt, onRef
               {busy || !src ? (
                 <div className="skeleton h-full w-full" role="img" aria-label={t('camera.loading')} />
               ) : (
-                <img src={src} alt={t('camera.alt', { camera: cameraId })} className="block h-full w-full object-cover" />
+                <img src={src} alt={t('camera.alt')} className="block h-full w-full object-cover" />
               )}
               {time && !busy && src && (
                 <span className="num absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-xs text-white">
-                  {cameraId} · {time}
+                  {time}
                 </span>
               )}
             </div>
@@ -77,11 +76,10 @@ export function CameraSnapshotView({ cameraId, src, failed, busy, takenAt, onRef
 }
 
 /** The ticket's camera still. Render only when the ticket has a camera. */
-export function CameraCard({ ticketId, cameraId }: { ticketId: number; cameraId: string }) {
+export function CameraCard({ ticketId }: { ticketId: number }) {
   const q = useQuery(snapshotQuery(ticketId));
   return (
     <CameraSnapshotView
-      cameraId={cameraId}
       src={q.data?.snapshot ?? null}
       failed={q.isError}
       busy={q.isFetching}

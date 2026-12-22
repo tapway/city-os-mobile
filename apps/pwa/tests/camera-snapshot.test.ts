@@ -11,7 +11,6 @@ const { CameraSnapshotView, snapshotQuery, SNAPSHOT_STALE_MS } = await import('.
 const render = (p: Partial<Parameters<typeof CameraSnapshotView>[0]> = {}) =>
   renderToStaticMarkup(
     createElement(CameraSnapshotView, {
-      cameraId: 'CAM-0412',
       src: 'data:image/jpeg;base64,AAA',
       failed: false,
       busy: false,
@@ -47,7 +46,7 @@ describe('camera snapshot card', () => {
   it('shows the still with the camera name and a refresh button', () => {
     const html = render();
     expect(html).toContain('src="data:image/jpeg;base64,AAA"');
-    expect(html).toContain('alt="Snapshot from camera CAM-0412"');
+    expect(html).toContain('alt="Camera snapshot"');
     expect(html).toContain('data-testid="camera-refresh"');
     expect(html).toContain('Still image, taken at');
     expect(html).not.toContain('<video');

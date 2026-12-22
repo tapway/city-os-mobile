@@ -15,11 +15,11 @@ import { authNotice, syncNotice, otherUserNotice, photoDroppedNotice, lockedNoti
 import { useLang } from '../i18n/react';
 import { AppHeader } from './app-header';
 import { SignOutContext } from './profile';
-import { LockScreen } from './lock-screen';
-import { isUnlocked, lockCredential, lockOnReturn, lockUser, setUnlocked } from '../lib/app-lock';
 import { useUnreadAlerts } from '../hooks/useUnreadAlerts';
 import { usePushLifecycle } from '../hooks/usePushLifecycle';
 import { disableDeviceAlerts } from '../lib/push-api';
+
+const TABS = ['/tickets', '/map', '/create-ticket', '/notifications', '/profile'] as const;
 
 export function RootLayout() {
   const { t, tm } = useLang();
@@ -73,38 +73,16 @@ export function RootLayout() {
     path === '/tickets'
       ? location.pathname === '/' || location.pathname.startsWith('/tickets')
       : location.pathname.startsWith(path);
-
-  // App Lock: locked on a cold start and after LOCK_AFTER_MS hidden.
-  const lockCred = lockCredential(lockUser(getSessionUser()));
-  const [, rerender] = useState(0);
-  const hiddenAt = useRef<number | null>(null);
-  useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') hiddenAt.current = Date.now();
-      else if (lockOnReturn(hiddenAt.current, Date.now())) {
-        setUnlocked(false);
-        rerender((n) => n + 1);
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
-  const locked = !isLogin && !!lockCred && !isUnlocked();
+  // Dock tabs slide toward the tab you picked (view transition; the CSS skips it under reduced motion).
+  const go = (to: (typeof TABS)[number]) => {
+    const from = TABS.findIndex((p) => isActive(p));
+    document.documentElement.dataset.navDir = TABS.indexOf(to) < from ? 'back' : 'forward';
+    void navigate({ to, viewTransition: true });
+  };
 
   return (
     <>
-    {locked && (
-      <LockScreen
-        cred={lockCred}
-        onUnlocked={() => {
-          setUnlocked(true);
-          rerender((n) => n + 1);
-        }}
-        onSignOut={() => void signOut()}
-      />
-    )}
-    {/* Hidden, not unmounted, so pull to refresh keeps its element. */}
-    <div className="app-shell" style={{ background: 'var(--bg-deep)', display: locked ? 'none' : undefined }}>
+    <div className="app-shell" style={{ background: 'var(--bg-deep)' }}>
       {!isLogin && <AppHeader />}
       <main className={isLogin ? 'app-content' : 'app-content has-dock'} ref={mainRef} onScroll={isLogin ? undefined : onScroll}>
         {(pull.distance > 0 || pull.refreshing) && (
@@ -217,14 +195,14 @@ export function RootLayout() {
         <Tabbar labels icons className={`dock !absolute bottom-0 left-0 z-10 ${hideDock ? 'dock-hidden' : ''}`} aria-label={t('nav.aria')}>
           <TabbarLink
             active={isActive('/tickets')}
-            onClick={() => navigate({ to: '/tickets' })}
+            onClick={() => go('/tickets')}
             icon={<ClipboardList size={24} aria-hidden="true" />}
             label={t('nav.tickets')}
             aria-current={isActive('/tickets') ? 'page' : undefined}
           />
           <TabbarLink
             active={isActive('/map')}
-            onClick={() => navigate({ to: '/map' })}
+            onClick={() => go('/map')}
             icon={<MapIcon size={24} aria-hidden="true" />}
             label={t('nav.map')}
             aria-current={isActive('/map') ? 'page' : undefined}
@@ -234,7 +212,7 @@ export function RootLayout() {
               <button
                 type="button"
                 className="dock-plus"
-                onClick={() => navigate({ to: '/create-ticket' })}
+                onClick={() => go('/create-ticket')}
                 aria-label={t('nav.reportProblem')}
                 aria-current={isActive('/create-ticket') ? 'page' : undefined}
                 data-testid="dock-plus"
@@ -245,7 +223,7 @@ export function RootLayout() {
           )}
           <TabbarLink
             active={isActive('/notifications')}
-            onClick={() => navigate({ to: '/notifications' })}
+            onClick={() => go('/notifications')}
             icon={
               <span className="relative inline-flex">
                 <Bell size={24} aria-hidden="true" />
@@ -267,7 +245,7 @@ export function RootLayout() {
           />
           <TabbarLink
             active={isActive('/profile')}
-            onClick={() => navigate({ to: '/profile' })}
+            onClick={() => go('/profile')}
             icon={<User size={24} aria-hidden="true" />}
             label={t('nav.profile')}
             aria-current={isActive('/profile') ? 'page' : undefined}

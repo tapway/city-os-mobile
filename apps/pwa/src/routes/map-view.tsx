@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { LngLatBounds, Map as MapLibreMap, Marker } from 'maplibre-gl';
+import { LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { KL_CENTRE, type Pin } from '../lib/map-pins';
+
+// MapLibre 6 looks for its worker next to its own file, which the bundler renames: point it at the copy Vite emits.
+setWorkerUrl(workerUrl);
 
 /** Same keyless dark style as City Help web. */
 export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/dark';
@@ -87,5 +91,6 @@ export default function MapView({ pins, me, selectedId, onSelect, labelFor, meLa
     }
   }, [me, meLabel]);
 
-  return <div ref={box} className="absolute inset-0" data-testid="map-canvas" />;
+  // Inline: maplibre-gl.css sets .maplibregl-map { position: relative }, which beats a Tailwind class.
+  return <div ref={box} style={{ position: 'absolute', inset: 0 }} data-testid="map-canvas" />;
 }

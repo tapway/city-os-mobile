@@ -28,6 +28,12 @@ interface PendingImage {
   preview: string;
 }
 
+/** The box grows with its text instead of scrolling inside (Safari has no field-sizing yet). */
+function growToFit(el: HTMLTextAreaElement) {
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight}px`;
+}
+
 export function CreateTicketPage() {
   const { t, tm, lang } = useLang();
   const navigate = useNavigate();
@@ -114,7 +120,7 @@ export function CreateTicketPage() {
       images.forEach((i) => URL.revokeObjectURL(i.preview));
       setImages([]);
       if (ticket?.ticket_uid) {
-        navigate({ to: '/tickets/$id', params: { id: ticket.ticket_uid } });
+        navigate({ to: '/tickets/$id', params: { id: ticket.ticket_uid }, replace: true });
       } else {
         navigate({ to: '/tickets' });
       }
@@ -226,7 +232,11 @@ export function CreateTicketPage() {
           inputId="incident-description"
           label={<label htmlFor="incident-description">{t('create.description')}</label>}
           value={description}
-          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => {
+            setDescription(e.target.value);
+            growToFit(e.target);
+          }}
+          inputClassName="grow-text"
           placeholder={t('create.descriptionPlaceholder')}
         />
         <ListInput

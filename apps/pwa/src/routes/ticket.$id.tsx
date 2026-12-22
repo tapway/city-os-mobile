@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { useParams, useNavigate, useSearch } from '@tanstack/react-router';
+import { useCanGoBack, useParams, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MapPin, Clock, AlertTriangle, Camera, X, Lock, AlertCircle } from 'lucide-react';
 import { Block, BlockTitle, Button, List, ListInput, ListItem, NavbarBackLink } from 'konsta/react';
@@ -52,6 +52,9 @@ export function TicketDetailPage() {
   const { t, tm, lang } = useLang();
   const { id: ticketUid } = useParams({ from: '/tickets/$id' });
   const navigate = useNavigate();
+  const router = useRouter();
+  // Back returns to where the ticket was opened from (Alerts, Map, Work); a deep link falls back to Work.
+  const canGoBack = useCanGoBack();
   const queryClient = useQueryClient();
   const geo = useGeolocation({ auto: true });
   const online = useOnlineStatus();
@@ -223,7 +226,7 @@ export function TicketDetailPage() {
   };
 
   const back = (
-    <NavbarBackLink component="button" type="button" text={t('detail.back')} showText onClick={() => navigate({ to: '/tickets' })} />
+    <NavbarBackLink component="button" type="button" text={t('detail.back')} showText onClick={() => (canGoBack ? router.history.back() : navigate({ to: '/tickets' }))} />
   );
 
   if (isLoading) {
@@ -325,7 +328,7 @@ export function TicketDetailPage() {
         </List>
       )}
 
-      {detail.camera_id && <CameraCard ticketId={detail.id} cameraId={detail.camera_id} />}
+      {detail.camera_id && <CameraCard ticketId={detail.id} />}
 
       {/* Existing evidence */}
       {detail.image_urls && detail.image_urls.length > 0 && (

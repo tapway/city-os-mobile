@@ -61,6 +61,7 @@ Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com> (2026-11-26, 186c692)
 - **feat(pwa):** coordinates shown to 4 decimal places
 - **feat(pwa):** warning on Report when the same problem is already reported within 50 m
 - **feat(pwa):** choose a CCTV to fill the report location (hidden until City Help offers the camera list, tapway/city-help-2.0#416)
+- **feat(pwa):** dock tabs slide between pages, no scrollbars, the report description grows with its text, and Back returns to where a ticket was opened
 - **fix(pwa):** real app icon instead of a blank square, plus an iPhone home screen icon
 - **fix(pwa):** Check For Updates is really disabled while it checks
 - **chore(pwa):** drop the Tailscale host from the dev server's allowed hosts
