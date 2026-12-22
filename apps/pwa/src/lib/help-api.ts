@@ -380,6 +380,8 @@ export interface CreateTicketBody {
   reporter_contact?: string;
   reporting_method?: string;
   image_urls?: string[];
+  /** The CCTV's camera code, when the location came from a camera. */
+  camera_id?: string;
 }
 
 export async function createTicket(body: CreateTicketBody): Promise<TicketDetail> {

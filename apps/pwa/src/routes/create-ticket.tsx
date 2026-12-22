@@ -1,9 +1,11 @@
 import { useState, type ChangeEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { MapPin, Camera, X, Copy } from 'lucide-react';
+import { MapPin, Camera, X, Copy, Cctv } from 'lucide-react';
 import { Block, BlockTitle, Button, List, ListInput, NavbarBackLink, Segmented, SegmentedButton } from 'konsta/react';
-import { createTicket, dedupCheck, listIncidentTypes, uploadImage, type IncidentType } from '../lib/help-api';
+import { createTicket, dedupCheck, listCameraOptions, listIncidentTypes, uploadImage, type IncidentType } from '../lib/help-api';
+import { CameraPicker } from './camera-picker';
+import type { CameraChoice } from '../lib/camera-options';
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useLang } from '../i18n/react';
@@ -46,6 +48,19 @@ export function CreateTicketPage() {
   const [reporterContact, setReporterContact] = useState('');
   const [images, setImages] = useState<PendingImage[]>([]);
   const [error, setError] = useState<Msg | null>(null);
+  const [camera, setCamera] = useState<CameraChoice['camera'] | null>(null);
+  const [picking, setPicking] = useState(false);
+
+  // Null until City Help ships the camera list (tapway/city-help-2.0#416): the CCTV button stays hidden.
+  const { data: cameraOptions } = useQuery({
+    queryKey: ['camera-options'],
+    queryFn: listCameraOptions,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const gpsPoint = geo.lat !== null && geo.lng !== null ? { lat: geo.lat, lng: geo.lng } : null;
+  // A picked camera replaces GPS as the report's location.
+  const place = camera ? { lat: camera.lat, lng: camera.lng } : gpsPoint;
 
   const { data: incidentTypes, error: typesError } = useQuery({
     queryKey: ['incident-types'],
@@ -53,7 +68,7 @@ export function CreateTicketPage() {
   });
 
   // Warn about an existing ticket nearby. Debounced; a failed check shows nothing and never blocks Submit.
-  const check = dedupKey(incidentTypeCode, geo.lat, geo.lng);
+  const check = dedupKey(incidentTypeCode, place?.lat ?? null, place?.lng ?? null);
   const checkId = check ? `${check.code}|${check.lat}|${check.lng}` : '';
   const settledId = useDebouncedValue(checkId, 500);
   const { data: dedup } = useQuery({
@@ -74,9 +89,8 @@ export function CreateTicketPage() {
   const createMutation = useMutation({
     mutationFn: async () => {
       if (!title.trim()) throw new MsgError('create.err.title');
-      if (!geo.isFresh || typeof geo.lat !== 'number' || typeof geo.lng !== 'number') {
-        throw new MsgError('detail.err.needGps');
-      }
+      const at = camera ?? (geo.isFresh ? gpsPoint : null);
+      if (!at) throw new MsgError('detail.err.needGps');
       if (!online) throw new MsgError('create.err.offline');
 
       const uploaded = await Promise.all(images.map((i) => uploadImage(i.file)));
@@ -85,8 +99,9 @@ export function CreateTicketPage() {
         title: title.trim(),
         description: description.trim() || undefined,
         source: 'mobile',
-        lat: geo.lat,
-        lng: geo.lng,
+        lat: at.lat,
+        lng: at.lng,
+        camera_id: camera?.camera_code,
         urgency,
         incident_type_code: incidentTypeCode || undefined,
         reporter_name: reporterName.trim() || undefined,
@@ -127,7 +142,7 @@ export function CreateTicketPage() {
     });
   };
 
-  const canSubmit = Boolean(title.trim()) && geo.isFresh && online;
+  const canSubmit = Boolean(title.trim()) && (!!camera || geo.isFresh) && online;
 
   const colors = { strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary', strongBgMaterial: 'bg-md-light-surface-variant dark:bg-md-dark-surface-variant', strongHighlightBgMaterial: 'bg-md-light-secondary-container dark:bg-md-dark-secondary-container' };
 
@@ -143,6 +158,27 @@ export function CreateTicketPage() {
 
       <BlockTitle>{t('create.location')}</BlockTitle>
       <Block strong inset>
+        {camera ? (
+          <div className="flex items-center gap-3" data-testid="cctv-chosen">
+            <Cctv size={22} aria-hidden="true" className="text-primary shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{camera.name}</div>
+              <div className="text-sm ink-muted">
+                {t('cctv.from', { code: camera.camera_code })} · <span className="num">{formatCoords(camera.lat, camera.lng)}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCamera(null)}
+              aria-label={t('cctv.useGps')}
+              data-testid="cctv-clear"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+        <>
         <div className="mb-3 flex items-center gap-2 text-sm opacity-70">
           <MapPin size={16} aria-hidden="true" className={geo.isFresh ? 'text-primary' : 'opacity-50'} />
           <span>
@@ -154,8 +190,27 @@ export function CreateTicketPage() {
         <Button rounded tonal onClick={() => geo.getPosition()} disabled={geo.loading} className="!h-11">
           {geo.loading ? t('detail.gpsLocating') : t('detail.gpsGet')}
         </Button>
+        {cameraOptions && cameraOptions.length > 0 && (
+          <Button rounded tonal onClick={() => setPicking(true)} className="!mt-2 !h-11 gap-2" data-testid="cctv-open">
+            <Cctv size={16} aria-hidden="true" /> {t('cctv.choose')}
+          </Button>
+        )}
         {geo.error && <p role="alert" className="mt-2 text-sm" style={{ color: 'var(--danger)' }}>{tm(geo.error)}</p>}
+        </>
+        )}
       </Block>
+      {cameraOptions && cameraOptions.length > 0 && (
+        <CameraPicker
+          opened={picking}
+          cameras={cameraOptions}
+          fix={gpsPoint}
+          onClose={() => setPicking(false)}
+          onPick={(c) => {
+            setCamera(c);
+            setPicking(false);
+          }}
+        />
+      )}
 
       <BlockTitle>{t('create.details')}</BlockTitle>
       <List strong inset>
