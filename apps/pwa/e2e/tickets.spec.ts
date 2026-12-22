@@ -46,7 +46,7 @@ async function login(page: Page) {
     (url) => url.origin === APP_ORIGIN && !url.pathname.startsWith('/auth/'),
     { timeout: 40_000 },
   );
-  await page.waitForSelector('#ticket-search', { timeout: 30_000 });
+  await page.getByTestId('work-search-open').waitFor({ timeout: 30_000 });
 }
 
 /** Acquire a GPS fix and assert the coordinates are on screen. */
@@ -177,6 +177,7 @@ test.describe('Ticket journey', () => {
 
     // --- search finds it --------------------------------------------------
     await page.goto('/tickets');
+    await page.getByTestId('work-search-open').click();
     await page.fill('#ticket-search', RUN_TAG);
     await page.waitForTimeout(600); // debounce
     const cards = page.locator('[data-testid="ticket-card"]');

@@ -95,6 +95,11 @@ html.dark {
   /* Text */
   --ink: #0f172a;
   --ink-dim: #475569;
+  --ok-bg: #d7f2e0;   --ok-ink: #0b5a2a;
+  --warn-bg: #fde7c4; --warn-ink: #7a3e00;
+  --bad-bg: #fbdada;  --bad-ink: #9b1c1c;
+  --new-bg: #cfeef6;  --new-ink: #0b4f62;
+  --muted: #4b5563;
   --ink-faint: #56657a;
 
   /* Accents */
@@ -129,6 +134,11 @@ html.dark {
   /* Text */
   --ink: #e8edf5;
   --ink-dim: #aab6ca;
+  --ok-bg: #12402a;   --ok-ink: #a6efc2;
+  --warn-bg: #4a2f05; --warn-ink: #ffd391;
+  --bad-bg: #4d1616;  --bad-ink: #ffb4b4;
+  --new-bg: #0c3a46;  --new-ink: #a5e9fb;
+  --muted: #aab6ca;
   --ink-faint: #93a1b8;
 
   /* Accents */
@@ -254,6 +264,19 @@ html.dark body::before {
   background: var(--ink-faint);
   border-radius: 2px;
 }
+
+/* Work list: status chips, SLA ink, filter chip row, loading skeleton. */
+.chip-status { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.st-new { background: var(--new-bg); color: var(--new-ink); }
+.st-progress { background: var(--warn-bg); color: var(--warn-ink); }
+.st-done { background: var(--ok-bg); color: var(--ok-ink); }
+.st-bad { background: var(--bad-bg); color: var(--bad-ink); }
+.ink-bad { color: var(--bad-ink); }
+.ink-muted { color: var(--muted); }
+.chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 8px; scrollbar-width: none; }
+.chip-row::-webkit-scrollbar { display: none; }
+.skeleton { border-radius: 8px; background: color-mix(in srgb, currentColor 10%, transparent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
 
 /* Dock: overlays the page and slides away while scrolling down. */
 .app-content.has-dock { padding-bottom: calc(80px + var(--k-safe-area-bottom, env(safe-area-inset-bottom))); }

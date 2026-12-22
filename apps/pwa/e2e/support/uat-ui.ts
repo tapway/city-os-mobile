@@ -5,7 +5,7 @@
  *
  * TEST IDS THE PWA MUST EXPOSE (M1/M2 add them; the spec fails fast naming the
  * missing one):
- *   tickets-filter-all             the "All" filter on /tickets
+ *   tickets-filter-in-progress     the engineer's "In Progress" chip (own tickets)
  *   tickets-filter-new             the "New" filter (state=dispatch)
  *   ticket-card                    (exists) one card per ticket
  *   ticket-gps-get                 the "Get GPS" button on /tickets/$id
@@ -17,7 +17,7 @@ import { makePng } from './png';
 import { UAT_PW, JB } from './uat-env';
 
 export const ids = {
-  mine: 'tickets-filter-all',
+  mine: 'tickets-filter-in-progress',
   toAccept: 'tickets-filter-new',
   card: 'ticket-card',
   gps: 'ticket-gps-get',

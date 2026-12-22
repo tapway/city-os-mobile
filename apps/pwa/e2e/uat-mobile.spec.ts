@@ -97,6 +97,7 @@ test.describe('MOBILE UAT', () => {
     // Unconditional: the engineer's default probe may still be pending (Mine shown) and flip to
     // To accept; a click sets the user's choice, which wins over the default.
     await chip.click();
+    await page.getByTestId('work-search-open').click();
     await page.locator('#ticket-search').fill(RUN_TAG);
     const cards = page.getByTestId(ids.card);
     await expect(cards.filter({ hasText: mine.title })).toHaveCount(1, { timeout: 20_000 });

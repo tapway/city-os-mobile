@@ -1,96 +1,177 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { MapPin } from 'lucide-react';
-import { Block, Button, List, ListItem, ListInput, Segmented, SegmentedButton } from 'konsta/react';
+import { BadgeCheck, CheckCircle2, ChevronDown, CircleDot, Clock, Inbox, Loader, MapPin, Search, SearchX } from 'lucide-react';
+import {
+  Actions, ActionsButton, ActionsGroup, ActionsLabel, Block, Button, Chip, List, ListInput, ListItem, Segmented, SegmentedButton,
+} from 'konsta/react';
 import { listTickets, MAX_QUERY_LENGTH, clampChars, type TicketListItem } from '../lib/help-api';
 import { getAccessToken, getSessionUser } from '../lib/auth';
-import { TICKET_FILTERS as FILTERS, filterAssignee, resolveDefaultView, filterTestId, type DefaultView } from '../lib/ticket-filters';
+import { canCreateTickets } from '../lib/permissions';
+import { filterTestId, resolveDefaultView, type DefaultView } from '../lib/ticket-filters';
+import { INBOXES, inboxRoles, type InboxRole } from '../lib/work-inbox';
+import { TIME_RANGES, inRange, type TimeRange } from '../lib/time-range';
+import { slaInfo } from '../lib/sla-text';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { formatDateTime } from '../i18n/format';
 import { useLang } from '../i18n/react';
 import { statusLabel } from '../i18n/labels';
 
-const STATUS_CLASS: Record<string, string> = {
-  default: 'bg-primary/15 text-primary',
-  OPEN: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-  IN_PROGRESS: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
-  RESOLVED: 'bg-green-500/15 text-green-700 dark:text-green-400',
+const STATUS_STYLE: Record<string, [string, typeof CircleDot]> = {
+  OPEN: ['st-new', CircleDot],
+  VERIFIED: ['st-new', CircleDot],
+  ASSIGNED: ['st-new', CheckCircle2],
+  IN_PROGRESS: ['st-progress', Loader],
+  RESOLVED: ['st-done', CheckCircle2],
+  CLOSED: ['st-done', BadgeCheck],
 };
 
-export function TicketsPage() {
-  const { t, lang } = useLang();
-  const navigate = useNavigate();
-  const online = useOnlineStatus();
-  const [search, setSearch] = useState('');
-  // null = the user has not chosen: Mine for handling staff, All for others.
-  const [chosenFilter, setChosenFilter] = useState<string | null>(null);
-  const debouncedSearch = useDebouncedValue(search, 300);
-  const roles = getSessionUser()?.roles;
-  const isEngineer = !!roles?.includes('handling_staff');
-  const toAcceptFilter = FILTERS.find((f) => f.id === 'new')!;
-  // The first settled probe answer decides the default and is kept (see resolveDefaultView).
-  const latchedRef = useRef<DefaultView | null>(null);
+const SELECTED_CHIP = {
+  fillBgMaterial: 'bg-md-light-secondary-container dark:bg-md-dark-secondary-container',
+  fillTextMaterial: 'text-md-light-on-secondary-container dark:text-md-dark-on-secondary-container',
+};
 
-  // Probe for the engineer's default view. Same query key as the To accept chip
-  // (empty search), so choosing the chip afterwards reuses the cached answer.
-  const probe = useQuery({
-    queryKey: ['tickets', '', toAcceptFilter.id],
-    queryFn: () => listTickets({ state: toAcceptFilter.state, limit: 50 }),
-    enabled: !!getAccessToken() && isEngineer && chosenFilter === null && latchedRef.current === null,
-    retry: false,
+/** Work tab: the inbox for the user's role, with a role switch when they hold several. */
+export function TicketsPage() {
+  const navigate = useNavigate();
+  const roles = getSessionUser()?.roles;
+  const found = inboxRoles(roles);
+  // A user with none of the five roles still gets a list; the server decides what they may read.
+  const inboxes: InboxRole[] = found.length ? found : [canCreateTickets(roles) ? 'operator' : 'supervisor'];
+  const [role, setRole] = useState<InboxRole>(inboxes[0]!);
+
+  useEffect(() => {
+    if (!getAccessToken()) navigate({ to: '/login' });
+  }, [navigate]);
+
+  // Keyed so chips, search and time range reset on a role switch.
+  return <WorkInbox key={role} role={role} roles={inboxes} setRole={setRole} />;
+}
+
+function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole[]; setRole: (r: InboxRole) => void }) {
+  const { t, lang } = useLang();
+  const online = useOnlineStatus();
+  const inbox = INBOXES[role];
+  const sessionRoles = getSessionUser()?.roles;
+  const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const [range, setRange] = useState<TimeRange>('all');
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [chosen, setChosen] = useState<string | null>(null);
+  // No date filter on the server yet (tapway/city-help-2.0#398): load the maximum page while a range is set.
+  const limit = range === 'all' ? 50 : 200;
+
+  const results = useQueries({
+    queries: inbox.chips.map((chip) => ({
+      queryKey: ['tickets', role, chip.id, debouncedSearch, limit],
+      queryFn: () => listTickets({ ...chip.params, q: debouncedSearch, limit }),
+      enabled: !!getAccessToken(),
+    })),
   });
-  // Settled = answered, failed, or paused offline (no answer is coming): then Mine.
-  const settled = probe.isSuccess || probe.isError || probe.fetchStatus === 'paused';
-  const resolved = resolveDefaultView(latchedRef.current, roles, { settled, count: probe.data?.total ?? null });
-  latchedRef.current = resolved.latched;
-  const probing = chosenFilter === null && resolved.probing;
-  const activeId = chosenFilter ?? resolved.view;
-  const activeFilter = FILTERS.find((f) => f.id === activeId) ?? FILTERS[0]!;
+
+  // Engineers open on New only when something waits to be accepted (latched, see resolveDefaultView).
+  const latchedRef = useRef<DefaultView | null>(null);
+  let defaultChip = inbox.chips[0]!.id;
+  let probing = false;
+  if (role === 'engineer') {
+    const probe = results[0]!;
+    const settled = probe.isSuccess || probe.isError || probe.fetchStatus === 'paused';
+    const resolved = resolveDefaultView(latchedRef.current, sessionRoles, { settled, count: probe.data?.total ?? null });
+    latchedRef.current = resolved.latched;
+    probing = chosen === null && resolved.probing;
+    defaultChip = resolved.view === 'new' ? 'new' : 'in_progress';
+  }
+  const activeId = chosen ?? defaultChip;
+  const activeIndex = Math.max(0, inbox.chips.findIndex((c) => c.id === activeId));
+  const activeChip = inbox.chips[activeIndex]!;
+  const active = results[activeIndex]!;
+
+  const now = new Date();
+  const inWindow = (tk: TicketListItem) => inRange(tk, range, now);
+  const countOf = (i: number) => {
+    const data = results[i]?.data;
+    if (!data) return null;
+    return range === 'all' ? data.total : data.items.filter(inWindow).length;
+  };
+  const tickets = (active.data?.items ?? []).filter(inWindow);
+  const isLoading = active.isLoading || probing;
+  const error = active.error;
+  const searching = debouncedSearch.trim().length > 0;
+  const rangeLabel = t(TIME_RANGES.find((r) => r.id === range)!.labelKey);
+
   const chipRowRef = useRef<HTMLDivElement>(null);
-  // The row scrolls sideways; keep the chosen chip visible (a default like
-  // "In progress" may start off-screen on a narrow phone).
   useEffect(() => {
     chipRowRef.current
       ?.querySelector<HTMLElement>('[aria-pressed="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [activeFilter.id]);
-
-  useEffect(() => {
-    if (!getAccessToken()) {
-      navigate({ to: '/login' });
-    }
-  }, [navigate]);
-
-  const { data, isLoading: listLoading, error, refetch } = useQuery({
-    queryKey: ['tickets', debouncedSearch, activeFilter.id],
-    queryFn: () =>
-      listTickets({
-        q: debouncedSearch,
-        status: activeFilter.statuses,
-        assignee: activeFilter.state ? undefined : filterAssignee(roles),
-        state: activeFilter.state,
-        limit: 50,
-      }),
-    enabled: !!getAccessToken() && !probing,
-  });
-
-  const isLoading = listLoading || probing;
-  const tickets = data?.items ?? [];
-  const total = data?.total ?? 0;
-  const searching = debouncedSearch.trim().length > 0;
+  }, [activeChip.id]);
 
   return (
     <div className="pb-4">
-      <Block className="!mb-2 flex items-center justify-between gap-3">
+      <Block className="!mb-0 !mt-3 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="m-0 text-3xl font-bold leading-tight">{t('tickets.title')}</h1>
-          <div className="text-sm opacity-60">
-            {isLoading ? t('tickets.loading') : t('tickets.count', { shown: tickets.length, total })}
+          <h1 className="m-0 text-2xl font-semibold leading-tight">{roles.length > 1 ? t('nav.tickets') : t(inbox.titleKey)}</h1>
+          <div className="text-sm ink-muted">
+            {roles.length > 1 ? t('work.workingAs', { role: t(inbox.labelKey) }) : t(inbox.labelKey)}
           </div>
         </div>
+        {!searchOpen && (
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label={t('work.searchOpen')}
+            data-testid="work-search-open"
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
+          >
+            <Search size={24} aria-hidden="true" />
+          </button>
+        )}
       </Block>
+
+      {searchOpen && (
+        <List strong inset className="!my-2">
+          <ListInput
+            type="search"
+            inputId="ticket-search"
+            label={t('tickets.searchLabel')}
+            value={search}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setSearch(clampChars(e.target.value, MAX_QUERY_LENGTH))}
+            maxLength={MAX_QUERY_LENGTH}
+            placeholder={t('tickets.searchPlaceholder')}
+            autoComplete="off"
+            autoFocus
+            clearButton={!!search}
+            onClear={() => setSearch('')}
+          />
+          <li className="flex justify-end px-4 pb-2">
+            <Button inline clear small onClick={() => { setSearchOpen(false); setSearch(''); }}>
+              {t('work.searchCancel')}
+            </Button>
+          </li>
+        </List>
+      )}
+
+      {roles.length > 1 && (
+        <div className="px-4 pt-3">
+          <Segmented strong rounded role="group" aria-label={t('work.switchRole')}>
+            {roles.map((id) => (
+              <SegmentedButton
+                key={id}
+                strong
+                rounded
+                active={role === id}
+                aria-pressed={role === id}
+                onClick={() => setRole(id)}
+                className="!min-h-11"
+                data-testid={`work-role-${id}`}
+              >
+                {t(INBOXES[id].titleKey)}
+              </SegmentedButton>
+            ))}
+          </Segmented>
+        </div>
+      )}
 
       {!online && (
         <Block strong inset role="status" className="!my-3">
@@ -98,51 +179,48 @@ export function TicketsPage() {
         </Block>
       )}
 
-      {/* Search */}
-      <List strong inset className="!my-3">
-        <ListInput
-          type="search"
-          inputId="ticket-search"
-          label={t('tickets.searchLabel')}
-          value={search}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setSearch(clampChars(e.target.value, MAX_QUERY_LENGTH))}
-          maxLength={MAX_QUERY_LENGTH}
-          placeholder={t('tickets.searchPlaceholder')}
-          autoComplete="off"
-          clearButton={!!search}
-          onClear={() => setSearch('')}
-        />
-      </List>
-
-      {/* Status filters */}
-      <Segmented
-        strong
-        rounded
-        // Konsta's dark default is a grey track with a white pill; use the HUD card and cyan instead.
-        colors={{ strongBgIos: 'bg-black/5 dark:bg-ios-dark-surface-1', strongHighlightBgIos: 'bg-white dark:bg-primary', strongBgMaterial: 'bg-md-light-surface-variant dark:bg-md-dark-surface-variant', strongHighlightBgMaterial: 'bg-md-light-secondary-container dark:bg-md-dark-secondary-container' }}
-        role="group" aria-label={t('tickets.filterAria')} className="!mx-4 !my-3 !w-auto">
-        {FILTERS.map((f) => (
-          <SegmentedButton
-            key={f.id}
-            strong
-            rounded
-            active={f.id === activeFilter.id}
-            onClick={() => setChosenFilter(f.id)}
-            data-testid={filterTestId(f)}
-            aria-pressed={f.id === activeFilter.id}
-            className="!min-h-11"
-          >
-            {t(f.labelKey)}
-          </SegmentedButton>
-        ))}
-      </Segmented>
+      <div className="chip-row" role="group" aria-label={t('work.filterAria')} ref={chipRowRef}>
+        <Chip
+          component="button"
+          outline={range === 'all'}
+          onClick={() => setRangeOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={t('work.rangeAria', { range: rangeLabel })}
+          className="!h-9 shrink-0"
+          colors={range !== 'all' ? SELECTED_CHIP : undefined}
+          data-testid="work-range"
+        >
+          {rangeLabel} <ChevronDown size={16} aria-hidden="true" className="ml-1" />
+        </Chip>
+        <span className="w-px shrink-0 self-stretch bg-black/15 dark:bg-white/15" aria-hidden="true" />
+        {inbox.chips.map((chip, i) => {
+          const on = chip.id === activeChip.id;
+          const count = countOf(i);
+          return (
+            <Chip
+              key={chip.id}
+              component="button"
+              outline={!on}
+              aria-pressed={on}
+              onClick={() => setChosen(chip.id)}
+              className="!h-9 shrink-0"
+              colors={on ? SELECTED_CHIP : undefined}
+              data-testid={filterTestId({ id: chip.id, labelKey: chip.labelKey })}
+            >
+              {t(chip.labelKey)}
+              {count !== null && <span className="num ml-1 opacity-80">{count}</span>}
+            </Chip>
+          );
+        })}
+      </div>
 
       {isLoading && (
-        <div>
+        <div aria-busy="true" aria-label={t('tickets.loading')}>
           {[1, 2, 3].map((i) => (
-            <List key={i} strong inset className="!my-3 opacity-40">
-              <ListItem title={t('tickets.loading')} innerClassName="!py-6" />
-            </List>
+            <div key={i} className="mx-4 my-4 space-y-2">
+              <div className="skeleton h-5 w-3/4" />
+              <div className="skeleton h-4 w-1/2" />
+            </div>
           ))}
         </div>
       )}
@@ -152,56 +230,88 @@ export function TicketsPage() {
           <p role="alert" className="mb-3 text-sm" style={{ color: 'var(--danger)' }}>
             {t('tickets.loadError', { message: (error as Error).message })}
           </p>
-          <Button rounded large onClick={() => refetch()}>{t('tickets.retry')}</Button>
+          <Button rounded large onClick={() => active.refetch()}>{t('tickets.retry')}</Button>
         </Block>
       )}
 
       {!isLoading && !error && tickets.length === 0 && (
-        <Block className="text-center !mt-16">
-          <div className="text-4xl opacity-30" aria-hidden="true">📋</div>
-          <p className="opacity-60">
+        <Block className="!mt-16 flex flex-col items-center gap-3 text-center">
+          {searching ? <SearchX size={40} aria-hidden="true" className="ink-muted" /> : <Inbox size={40} aria-hidden="true" className="ink-muted" />}
+          <p className="ink-muted">
             {searching
               ? t('tickets.emptySearch', { query: debouncedSearch.trim() })
-              : activeFilter.state
-                ? t('tickets.emptyToAccept')
-                : activeFilter.statuses
-                ? t('tickets.emptyFilter', { status: t(activeFilter.labelKey).toLowerCase() })
-                : t('tickets.empty')}
+              : range !== 'all'
+                ? t('work.emptyRange', { range: rangeLabel.toLowerCase() })
+                : activeChip.params.state === 'dispatch'
+                  ? t('tickets.emptyToAccept')
+                  : t('tickets.empty')}
           </p>
+          {searching ? (
+            <Button inline tonal onClick={() => setSearch('')}>{t('work.clearSearch')}</Button>
+          ) : range !== 'all' ? (
+            <Button inline tonal onClick={() => setRange('all')}>{t('work.showAllTime')}</Button>
+          ) : null}
         </Block>
       )}
 
-      {!isLoading && tickets.length > 0 &&
-        tickets.map((ticket: TicketListItem) => (
-          <List key={ticket.id} strong inset className="!my-3">
-            <ListItem
-              link
-              chevron={false}
-              linkComponent={Link}
-              linkProps={{ to: '/tickets/$id', params: { id: ticket.ticket_uid }, 'data-testid': 'ticket-card' }}
-              innerClassName="!py-3.5"
-              titleWrapClassName="!block"
-              title={
-                <div className="whitespace-normal font-normal">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`inline-flex items-center rounded-full px-3 py-1 text-[13px] leading-none font-semibold ${STATUS_CLASS[ticket.status] ?? STATUS_CLASS.default}`}>
+      {!isLoading && tickets.length > 0 && (
+        <List dividers className="!my-0">
+          {tickets.map((ticket) => {
+            const [statusClass, StatusIcon] = STATUS_STYLE[ticket.status] ?? ['st-new', CircleDot];
+            const sla = slaInfo(ticket.sla_deadline, ticket.status, now);
+            return (
+              <ListItem
+                key={ticket.id}
+                link
+                chevronMaterial={false}
+                linkComponent={Link}
+                linkProps={{ to: '/tickets/$id', params: { id: ticket.ticket_uid }, 'data-testid': 'ticket-card' }}
+                title={<span className="line-clamp-2 whitespace-normal text-[17px] font-medium leading-snug">{ticket.title}</span>}
+                subtitle={
+                  ticket.location_desc ? (
+                    <span className="inline-flex items-center gap-1 whitespace-normal ink-muted">
+                      <MapPin size={14} aria-hidden="true" />
+                      {ticket.location_desc}
+                    </span>
+                  ) : undefined
+                }
+                text={
+                  <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className={`chip-status ${statusClass}`}>
+                      <StatusIcon size={14} aria-hidden="true" />
                       {statusLabel(ticket.status, lang)}
                     </span>
-                    {ticket.created_at && <span className="text-sm opacity-60">{formatDateTime(ticket.created_at, lang)}</span>}
-                  </div>
-                  <div className="mt-2.5 text-xl font-semibold leading-tight">{ticket.title}</div>
-                  {ticket.location_desc && (
-                    <div className="mt-1 inline-flex items-center gap-1 text-[15px] opacity-70">
-                      <MapPin size={13} aria-hidden="true" />
-                      {ticket.location_desc}
-                    </div>
-                  )}
-                  <div className="mt-3 text-sm opacity-50">{ticket.ticket_uid}</div>
-                </div>
-              }
-            />
-          </List>
-        ))}
+                    {sla && (
+                      <span className={`inline-flex items-center gap-1 text-sm ${sla.late ? 'ink-bad font-medium' : 'ink-muted'}`}>
+                        <Clock size={14} aria-hidden="true" />
+                        {t(sla.late ? 'sla.overdue' : 'sla.dueIn', { span: sla.span })}
+                      </span>
+                    )}
+                    {role !== 'engineer' && (
+                      <span className="text-sm ink-muted">{ticket.assigned_to ?? t('work.notAssigned')}</span>
+                    )}
+                    <span className="num ml-auto text-sm ink-muted">{ticket.ticket_uid}</span>
+                  </span>
+                }
+              />
+            );
+          })}
+        </List>
+      )}
+
+      <Actions opened={rangeOpen} onBackdropClick={() => setRangeOpen(false)}>
+        <ActionsGroup>
+          <ActionsLabel>{t('work.rangeLabel')}</ActionsLabel>
+          {TIME_RANGES.map((r) => (
+            <ActionsButton key={r.id} bold={range === r.id} onClick={() => { setRange(r.id); setRangeOpen(false); }}>
+              <span className="flex w-full items-center justify-between">
+                {t(r.labelKey)}
+                {range === r.id && <span className="text-sm text-primary">{t('work.selected')}</span>}
+              </span>
+            </ActionsButton>
+          ))}
+        </ActionsGroup>
+      </Actions>
     </div>
   );
 }

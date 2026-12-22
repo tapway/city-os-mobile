@@ -21,14 +21,14 @@ export function startOfDayKL(now: Date): Date {
 }
 
 /** City Help stores UTC; a time sent without a zone is read as UTC, not phone time. */
-function createdMs(created: string | null): number | null {
-  if (!created) return null;
-  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(created);
-  const ms = Date.parse(hasZone ? created : `${created}Z`);
+export function parseServerTime(value: string | null): number | null {
+  if (!value) return null;
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(value);
+  const ms = Date.parse(hasZone ? value : `${value}Z`);
   return Number.isNaN(ms) ? null : ms;
 }
 
-const isOpen = (t: TicketListItem) => t.status !== 'RESOLVED' && t.status !== 'CLOSED';
+export const isOpen = (t: Pick<TicketListItem, 'status'>) => t.status !== 'RESOLVED' && t.status !== 'CLOSED';
 
 /**
  * Whether a ticket falls in the time range. City Help has no date filter on the
@@ -37,7 +37,7 @@ const isOpen = (t: TicketListItem) => t.status !== 'RESOLVED' && t.status !== 'C
  */
 export function inRange(t: TicketListItem, range: TimeRange, now: Date): boolean {
   if (range === 'all') return true;
-  const made = createdMs(t.created_at);
+  const made = parseServerTime(t.created_at);
   if (made === null) return false;
   const today = startOfDayKL(now).getTime();
   switch (range) {
