@@ -28,6 +28,7 @@ import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { EvidenceImage } from './evidence-image';
 import { RoleSheet, DONE_NOTICE } from './role-sheet';
 import { CameraCard } from './camera-snapshot';
+import { aiDetection, placeLabel } from '../lib/ticket-text';
 import { inboxRoles, type InboxRole } from '../lib/work-inbox';
 import { mainActions, type RoleActionId } from '../lib/role-actions';
 import { useLang } from '../i18n/react';
@@ -280,7 +281,11 @@ export function TicketDetailPage() {
           <span className="text-sm opacity-60">{detail.ticket_uid}</span>
         </div>
         <h1 className="mt-2 text-2xl font-semibold leading-tight">{detail.title}</h1>
-        {detail.description && <p className="opacity-70">{detail.description}</p>}
+        {(() => {
+          const ai = aiDetection(detail.description);
+          if (ai) return <p className="opacity-70">{t('detail.aiSeen', { what: ai.what, when: formatDateTime(ai.at, lang) })}</p>;
+          return detail.description ? <p className="opacity-70">{detail.description}</p> : null;
+        })()}
         <div className="mt-2 flex flex-wrap gap-x-3 text-sm opacity-60">
           {detail.workflow_state && <span>{t('detail.stage', { value: stateLabel(detail.workflow_state, lang) })}</span>}
           {detail.source && <span>{t('detail.source', { value: sourceLabel(detail.source, lang) })}</span>}
@@ -320,9 +325,9 @@ export function TicketDetailPage() {
               linkProps={{ target: '_blank', rel: 'noreferrer', 'aria-label': `${t('detail.location')}: ${t('detail.openMaps')}` }}
               href={`https://maps.google.com/?q=${detail.lat},${detail.lng}`}
               media={<MapPin size={18} aria-hidden="true" style={{ color: 'var(--cyan)' }} />}
-              title={<span className="whitespace-normal">{detail.location_desc || formatCoords(detail.lat, detail.lng)}</span>}
+              title={<span className="whitespace-normal [overflow-wrap:anywhere]">{placeLabel(detail.location_desc) || formatCoords(detail.lat, detail.lng)}</span>}
               subtitle={t('detail.location')}
-              after={t('detail.openMaps')}
+              after={<span className="shrink-0 whitespace-nowrap">{t('detail.openMaps')}</span>}
             />
           )}
         </List>

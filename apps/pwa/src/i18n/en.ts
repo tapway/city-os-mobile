@@ -194,6 +194,7 @@ export const en = {
   'role.done.nudge': 'Nudge sent.',
   'password.show': 'Show Password',
   'password.hide': 'Hide Password',
+  'detail.aiSeen': 'AI detected {what} at {when}.',
   'camera.title': 'Camera',
   'camera.offline': 'Camera offline. No snapshot right now.',
   'camera.tryAgain': 'Try Again',

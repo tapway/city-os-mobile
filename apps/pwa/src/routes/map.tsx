@@ -9,6 +9,7 @@ import { canCreateTickets } from '../lib/permissions';
 import { INBOXES, inboxRoles, type InboxRole } from '../lib/work-inbox';
 import { directionsHref, lastWorkRole, mapParams, pinTone, toPins, type Pin } from '../lib/map-pins';
 import { slaInfo } from '../lib/sla-text';
+import { placeLabel } from '../lib/ticket-text';
 import { useGeolocation } from '../hooks/useGeolocation';
 import { useLang } from '../i18n/react';
 import { statusLabel } from '../i18n/labels';
@@ -73,10 +74,10 @@ export function PinCard({ pin, role, now, onClose }: { pin: Pin; role: InboxRole
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="font-medium leading-snug">{tk.title}</div>
-          {tk.location_desc && (
+          {placeLabel(tk.location_desc) && (
             <div className="mt-1 inline-flex items-center gap-1 text-sm ink-muted">
               <MapPin size={14} aria-hidden="true" />
-              {tk.location_desc}
+              {placeLabel(tk.location_desc)}
             </div>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-3">

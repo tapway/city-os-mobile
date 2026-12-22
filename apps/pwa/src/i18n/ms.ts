@@ -188,6 +188,7 @@ export const ms: Record<MessageKey, string> = {
   'role.done.nudge': 'Peringatan dihantar.',
   'password.show': 'Tunjuk Kata Laluan',
   'password.hide': 'Sembunyi Kata Laluan',
+  'detail.aiSeen': 'AI mengesan {what} pada {when}.',
   'camera.title': 'Kamera',
   'camera.offline': 'Kamera luar talian. Tiada gambar buat masa ini.',
   'camera.tryAgain': 'Cuba Lagi',

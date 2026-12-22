@@ -1,3 +1,4 @@
+import { placeLabel } from '../lib/ticket-text';
 import { useQueries } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
@@ -272,10 +273,10 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
                 linkProps={{ to: '/tickets/$id', params: { id: ticket.ticket_uid }, search: { as: role }, 'data-testid': 'ticket-card' }}
                 title={<span className="line-clamp-2 whitespace-normal text-[17px] font-medium leading-snug">{ticket.title}</span>}
                 subtitle={
-                  ticket.location_desc ? (
+                  placeLabel(ticket.location_desc) ? (
                     <span className="inline-flex items-center gap-1 whitespace-normal ink-muted">
                       <MapPin size={14} aria-hidden="true" />
-                      {ticket.location_desc}
+                      {placeLabel(ticket.location_desc)}
                     </span>
                   ) : undefined
                 }

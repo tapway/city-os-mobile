@@ -331,3 +331,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 
 /* The password row holds the eye button (password-input.tsx); Konsta gives no class hook on the row. */
 li:has(> [data-testid='password-toggle']) { position: relative; }
+
+/* Search boxes: Konsta draws its own clear button; hide the browser's second one. */
+input[type='search']::-webkit-search-cancel-button, input[type='search']::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
