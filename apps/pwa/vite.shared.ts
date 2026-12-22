@@ -42,7 +42,6 @@ export const pwaOptions: Partial<VitePWAOptions> = {
       ],
       shortcuts: [
         { name: 'Tickets', url: '/tickets' },
-        { name: 'Clock In', url: '/attendance' },
       ],
     },
 };

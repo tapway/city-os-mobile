@@ -60,3 +60,10 @@ describe('service worker + registration source (M6)', () => {
     expect(pkg.devDependencies['workbox-window']).toBeTruthy();
   });
 });
+
+describe('web app manifest shortcuts', () => {
+  it('manifestShortcuts_noRemovedAttendancePage', () => {
+    const manifest = pwaOptions.manifest as { shortcuts?: { url: string }[] };
+    expect(manifest.shortcuts?.map((s) => s.url)).toEqual(['/tickets']);
+  });
+});
