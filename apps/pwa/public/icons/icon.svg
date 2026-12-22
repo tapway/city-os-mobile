@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- City OS Mobile mark: a map pin over a skyline. Content stays inside the maskable safe zone (centre 80%). -->
+  <rect width="512" height="512" fill="#0B0F14"/>
+  <g fill="#17485C">
+    <rect x="132" y="262" width="42" height="104" rx="3"/>
+    <rect x="180" y="226" width="38" height="140" rx="3"/>
+    <rect x="294" y="234" width="40" height="132" rx="3"/>
+    <rect x="340" y="276" width="40" height="90" rx="3"/>
+    <rect x="224" y="292" width="64" height="74" rx="3"/>
+  </g>
+  <g fill="#0B0F14" opacity="0.55">
+    <rect x="190" y="244" width="8" height="10"/><rect x="200" y="244" width="8" height="10"/>
+    <rect x="190" y="266" width="8" height="10"/><rect x="200" y="266" width="8" height="10"/>
+    <rect x="304" y="252" width="8" height="10"/><rect x="316" y="252" width="8" height="10"/>
+    <rect x="304" y="274" width="8" height="10"/><rect x="316" y="274" width="8" height="10"/>
+    <rect x="144" y="280" width="8" height="10"/><rect x="156" y="280" width="8" height="10"/>
+    <rect x="352" y="294" width="8" height="10"/><rect x="362" y="294" width="8" height="10"/>
+  </g>
+  <rect x="120" y="366" width="272" height="8" rx="4" fill="#3DE8FF" opacity="0.45"/>
+  <path d="M256 322 C234 290 190 252 190 194 A66 66 0 1 1 322 194 C322 252 278 290 256 322 Z" fill="#3DE8FF" stroke="#0B0F14" stroke-width="8" paint-order="stroke"/>
+  <circle cx="256" cy="194" r="26" fill="#0B0F14"/>
+</svg>
