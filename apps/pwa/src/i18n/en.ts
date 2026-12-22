@@ -398,6 +398,8 @@ export const en = {
   'alerts.today': 'Today',
   'alerts.earlier': 'Earlier',
   'alerts.needsAction': 'Needs Action',
+  'alerts.swipeRead': 'Read',
+  'alerts.swipeUnread': 'Unread',
   'alerts.deviceTitle': 'Device Alerts',
   'alerts.deviceHint': 'Get a notification on this phone when a ticket is assigned to your department, an approval is waiting for you, or an SLA breaches.',
   'alerts.enable': 'Turn On Alerts',

@@ -7,7 +7,7 @@ import {
   type NotificationItem, type NotificationPage,
 } from '../lib/notifications-api';
 import { alertSections } from '../lib/alert-kinds';
-import { isRead, markRead as markReadHere, unreadActionCount } from '../lib/alert-reads';
+import { isRead, markRead as markReadHere, markUnread as markUnreadHere, unreadActionCount } from '../lib/alert-reads';
 import { getSessionUser } from '../lib/auth';
 import { AlertList } from './alert-list';
 import {
@@ -99,6 +99,12 @@ export function NotificationsPage() {
     if (item.ticket_uid) void navigate({ to: '/tickets/$id', params: { id: item.ticket_uid } });
   };
 
+  // A swipe changes only this officer's read state on the phone.
+  const swipe = (item: NotificationItem, side: 'left' | 'right') => {
+    (side === 'left' ? markReadHere : markUnreadHere)(user, [item.id]);
+    readChanged();
+  };
+
   const readAll = () => {
     markReadHere(user, page?.items.map((i) => i.id) ?? []);
     markAllRead().catch(() => {});
@@ -152,7 +158,7 @@ export function NotificationsPage() {
       {loading && !page && <Block><p className="text-sm opacity-60">{t('tickets.loading')}</p></Block>}
       {page && page.items.length === 0 && <Block><p className="text-sm opacity-60">{t('alerts.empty')}</p></Block>}
 
-      {items.length > 0 && <AlertList sections={sections} isRead={(i) => isRead(user, i)} onOpen={open} />}
+      {items.length > 0 && <AlertList sections={sections} isRead={(i) => isRead(user, i)} onOpen={open} onSwipe={swipe} />}
 
       <Block strong inset aria-labelledby="device-alerts-title" component="section">
         <div className="flex items-center gap-2">

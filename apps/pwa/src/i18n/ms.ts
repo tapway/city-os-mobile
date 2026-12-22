@@ -389,6 +389,8 @@ export const ms: Record<MessageKey, string> = {
   'alerts.today': 'Hari Ini',
   'alerts.earlier': 'Sebelum Ini',
   'alerts.needsAction': 'Perlu Tindakan',
+  'alerts.swipeRead': 'Dibaca',
+  'alerts.swipeUnread': 'Belum Dibaca',
   'alerts.deviceTitle': 'Alert Peranti',
   'alerts.deviceHint': 'Terima pemberitahuan pada telefon ini apabila tiket ditugaskan kepada jabatan anda, kelulusan menunggu anda, atau SLA dilanggar.',
   'alerts.enable': 'Hidupkan Alert',

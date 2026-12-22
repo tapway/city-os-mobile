@@ -17,7 +17,7 @@ const items = [
 ];
 
 const render = (isRead: (i: NotificationItem) => boolean) =>
-  renderToStaticMarkup(createElement(AlertList, { sections: alertSections(items, now), isRead, onOpen: () => {} }));
+  renderToStaticMarkup(createElement(AlertList, { sections: alertSections(items, now), isRead, onOpen: () => {}, onSwipe: () => {} }));
 
 describe('AlertList', () => {
   it('alertList_rendersTodayThenEarlier', () => {
@@ -42,5 +42,10 @@ describe('AlertList', () => {
     const html = render((i) => i.id === 3);
     expect((html.match(/data-testid="notification-unread-dot"/g) ?? []).length).toBe(2);
     expect((html.match(/Needs Action/g) ?? []).length).toBe(1);
+  });
+
+  it('alertRow_isWrappedInSwipeRow', () => {
+    const html = render(() => false);
+    expect((html.match(/data-testid="swipe-row"/g) ?? []).length).toBe(3);
   });
 });
