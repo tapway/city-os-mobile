@@ -391,3 +391,7 @@ html.dark .select-option.is-picked { background: var(--k-color-md-dark-secondary
 /* Work rows (ticket-row.tsx): every flex level may shrink, so one-line text truncates inside the screen. */
 .ticket-row-inner, .ticket-row-inner > div, .ticket-row-inner > div > div { min-width: 0; }
 .ticket-row-inner > div > div { flex: 1 1 auto; }
+
+/* Bottom bar: every item takes an equal share, so the Operator's five fit down to 320 px phones. */
+.dock .k-link { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; }
+.dock .k-tabbar-link-icon { width: min(4rem, 100%); }
