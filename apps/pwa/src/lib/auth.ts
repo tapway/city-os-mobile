@@ -20,10 +20,54 @@ export interface SessionUser {
   sub: string | null;
   name: string | null;
   username: string | null;
+  /** Role names plus the City Help permissions they grant (codes with ':'). */
   roles: string[];
 }
 
 let currentUser: SessionUser | null = null;
+
+/**
+ * City Help permissions from /api/v1/auth/me, kept on the phone so Work works offline.
+ * Screens pick inboxes by permission, so a city's own role names (MBJB) need no app change (#41).
+ */
+const PERMISSIONS_KEY = 'city-os-mobile.permissions';
+let permissions: string[] | null = null;
+
+function storedPermissions(): string[] {
+  if (permissions) return permissions;
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(PERMISSIONS_KEY) ?? '[]');
+    permissions = Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    permissions = [];
+  }
+  return permissions;
+}
+
+const withPermissions = (roles: string[]): string[] => [...new Set([...roles, ...storedPermissions()])];
+
+/** Fetch the officer's permissions. Never throws: on failure the stored ones (or role names alone) stay. */
+export async function loadPermissions(): Promise<void> {
+  try {
+    const resp = await fetch('/api/v1/auth/me', {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      // iOS 15 Safari has no AbortSignal.timeout; there the call just has no time limit.
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(4000) : undefined,
+    });
+    if (!resp.ok) return;
+    const got = ((await resp.json()) as { permissions?: unknown }).permissions;
+    if (!Array.isArray(got)) return;
+    permissions = got.filter((x): x is string => typeof x === 'string');
+    try {
+      localStorage.setItem(PERMISSIONS_KEY, JSON.stringify(permissions));
+    } catch {
+      // Storage full or blocked: keep them for this page load only.
+    }
+    if (currentUser) currentUser = { ...currentUser, roles: withPermissions(currentUser.roles) };
+  } catch {
+    // Offline or City Help down.
+  }
+}
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {
@@ -59,7 +103,7 @@ function rememberUser(token: string): void {
     sub: (claims.sub as string) ?? prev?.sub ?? null,
     name: (claims.name as string) ?? prev?.name ?? null,
     username: (claims.preferred_username as string) ?? prev?.username ?? null,
-    roles: roles.length ? roles : prev?.roles ?? [],
+    roles: withPermissions(roles.length ? roles : prev?.roles ?? []),
   };
 }
 
@@ -100,6 +144,12 @@ export function clearAccessToken(): void {
   accessToken = null;
   expiresAt = 0;
   currentUser = null;
+  permissions = [];
+  try {
+    localStorage.removeItem(PERMISSIONS_KEY);
+  } catch {
+    // No storage (tests, private mode): nothing to clear.
+  }
 }
 
 export async function refreshAccessToken(): Promise<string | null> {
@@ -144,6 +194,7 @@ export async function bootstrapSession(): Promise<boolean> {
   // The identity comes from the BFF: this realm's access token carries neither
   // preferred_username nor sub, so it cannot say who is signed in.
   if (!currentUser || !currentUser.username) await hydrateUser();
+  await loadPermissions();
   return true;
 }
 
@@ -161,7 +212,7 @@ export async function hydrateUser(): Promise<SessionUser | null> {
       sub: me.sub ?? null,
       username: me.username ?? null,
       name: me.name ?? null,
-      roles: me.roles ?? [],
+      roles: withPermissions(me.roles ?? []),
     };
     return currentUser;
   } catch {
