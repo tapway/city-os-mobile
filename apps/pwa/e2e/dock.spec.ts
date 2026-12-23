@@ -71,3 +71,27 @@ test('the report slides up from the bottom, and Cancel returns to the tab you ca
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page).toHaveURL(/\/map$/);
 });
+
+test('a half-written report survives a tab switch and a reload, until Discard', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await stub(page, ['intake_officer']);
+  await page.route('**/api/v1/incident-types*', (r) => json(r, []));
+  await page.goto(APP + '/tickets');
+  await page.getByTestId('dock-plus').click();
+  await page.locator('#incident-title').fill('Fallen tree on Jalan Ampang');
+  await page.locator('.dock a').filter({ hasText: 'Map' }).click();
+  await expect(page).toHaveURL(/\/map$/);
+
+  await page.getByTestId('dock-plus').click();
+  await expect(page.locator('#incident-title')).toHaveValue('Fallen tree on Jalan Ampang');
+  await expect(page.getByTestId('draft-restored')).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator('#incident-title')).toHaveValue('Fallen tree on Jalan Ampang');
+
+  await page.getByTestId('draft-discard').click();
+  await expect(page.locator('#incident-title')).toHaveValue('');
+  await expect(page.getByTestId('draft-restored')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#incident-title')).toHaveValue('');
+});

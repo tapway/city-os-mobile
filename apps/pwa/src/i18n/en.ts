@@ -314,6 +314,8 @@ export const en = {
   'msg.raw': '{message}',
   'event.merged': 'Merged',
   'event.external_callback': 'External callback',
+  'create.draftRestored': 'Your unsent report is back.',
+  'create.draftDiscard': 'Discard',
   'create.cancel': 'Cancel',
   'create.title': 'Report Incident',
   'create.location': 'Location',
