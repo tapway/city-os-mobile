@@ -3,6 +3,10 @@ export function filterTestId(f: { id: string }): string {
   return `tickets-filter-${f.id.replace(/_/g, '-')}`;
 }
 
+/** Handling staff by role name or by the permission a city's own role grants (#41). */
+const handles = (roles: readonly string[] | undefined): boolean =>
+  !!roles?.some((r) => r === 'handling_staff' || r === 'help:tickets:handle');
+
 /**
  * Role-based default for the ticket list: handling staff see their own tickets under All,
  * everyone else sees every ticket.
@@ -19,7 +23,7 @@ export function defaultTicketFilter(
   roles: readonly string[] | undefined,
   probe: { toAcceptCount?: number | null } = {},
 ): 'new' | 'all' {
-  if (!roles?.includes('handling_staff')) return 'all';
+  if (!handles(roles)) return 'all';
   return (probe.toAcceptCount ?? 0) > 0 ? 'new' : 'all';
 }
 
@@ -37,7 +41,7 @@ export function resolveDefaultView(
   roles: readonly string[] | undefined,
   probe: { settled: boolean; count: number | null },
 ): { view: DefaultView; latched: DefaultView | null; probing: boolean } {
-  if (!roles?.includes('handling_staff')) return { view: 'all', latched: null, probing: false };
+  if (!handles(roles)) return { view: 'all', latched: null, probing: false };
   if (latched) return { view: latched, latched, probing: false };
   if (!probe.settled) return { view: 'all', latched: null, probing: true };
   const view = defaultTicketFilter(roles, { toAcceptCount: probe.count });

@@ -63,4 +63,10 @@ describe('work-inbox: orders roles and builds each chip\'s query', () => {
       }
     }
   });
+  it('a city role with only permissions gets the inboxes those permissions allow (#41)', () => {
+    expect(inboxRoles(['jbiocc_supervisor', 'help:tickets:dispatch', 'help:tickets:intake', 'help:tickets:review']))
+      .toEqual(['dispatcher', 'reviewer', 'operator']);
+    expect(inboxRoles(['help:tickets:handle'])).toEqual(['engineer']);
+    expect(inboxRoles(['help:supervision:manage'])).toEqual(['supervisor']);
+  });
 });
