@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
 import { SelectSheet, alphabetical } from './select-sheet';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -16,6 +16,8 @@ import { MsgError, msgOf, type Msg, type MessageKey } from '../i18n';
 import { formatCoords } from '../lib/coords';
 import { dedupKey, nearbyDuplicate } from '../lib/dedup-nearby';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { getSessionUser } from '../lib/auth';
+import { clearDraft, loadDraft, saveDraft, type ReportDraft } from '../lib/report-draft';
 
 const URGENCY_KEYS: Record<'low' | 'medium' | 'high' | 'critical', MessageKey> = {
   low: 'priority.LOW',
@@ -34,6 +36,8 @@ function growToFit(el: HTMLTextAreaElement) {
   el.style.height = 'auto';
   el.style.height = `${el.scrollHeight}px`;
 }
+
+const asFile = (b: Blob) => (b instanceof File ? b : new File([b], 'photo.jpg', { type: b.type }));
 
 export function CreateTicketPage() {
   const { t, tm, lang } = useLang();
@@ -60,6 +64,64 @@ export function CreateTicketPage() {
   const [error, setError] = useState<Msg | null>(null);
   const [camera, setCamera] = useState<CameraChoice['camera'] | null>(null);
   const [picking, setPicking] = useState(false);
+
+  // The unsent report is kept on the phone (report-draft.ts) until Submit or Discard. Profile's Report A Problem starts fresh.
+  const user = getSessionUser()?.username ?? null;
+  const keepsDraft = !!user && !problem;
+  const [draftLoaded, setDraftLoaded] = useState(!keepsDraft);
+  const [restored, setRestored] = useState(false);
+  const fill = (d: ReportDraft) => {
+    setTitle(d.title);
+    setDescription(d.description);
+    setIncidentTypeCode(d.incidentTypeCode);
+    setUrgency(d.urgency);
+    setReporterName(d.reporterName);
+    setReporterContact(d.reporterContact);
+    setCamera(d.camera);
+    setImages(d.photos.map((p) => ({ file: asFile(p), preview: URL.createObjectURL(p) })));
+  };
+  useEffect(() => {
+    if (!keepsDraft) return;
+    let alive = true;
+    loadDraft(user!)
+      .then((d) => {
+        if (!alive) return;
+        if (d) {
+          fill(d);
+          setRestored(true);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => alive && setDraftLoaded(true));
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const draft: ReportDraft = { title, description, incidentTypeCode, urgency, reporterName, reporterContact, camera, photos: images.map((i) => i.file) };
+  const latest = useRef(draft);
+  latest.current = draft;
+  // Off until the stored draft is loaded (so the empty form can't overwrite it), and after Submit.
+  const saving = useRef(false);
+  saving.current = keepsDraft && draftLoaded;
+  useEffect(() => {
+    if (!saving.current) return;
+    const id = setTimeout(() => void saveDraft(user!, latest.current).catch(() => undefined), 400);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftLoaded, title, description, incidentTypeCode, urgency, reporterName, reporterContact, camera, images]);
+  // Leaving (a tab, Cancel) saves at once, so the last keystrokes are kept.
+  useEffect(
+    () => () => {
+      if (saving.current) void saveDraft(user!, latest.current).catch(() => undefined);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const discard = () => {
+    images.forEach((i) => URL.revokeObjectURL(i.preview));
+    fill({ title: '', description: '', incidentTypeCode: '', urgency: 'medium', reporterName: '', reporterContact: '', camera: null, photos: [] });
+    setRestored(false);
+    if (user) void clearDraft(user).catch(() => undefined);
+  };
 
   // Null until City Help ships the camera list (tapway/city-help-2.0#416): the CCTV button stays hidden.
   const { data: cameraOptions } = useQuery({
@@ -120,6 +182,8 @@ export function CreateTicketPage() {
       });
     },
     onSuccess: (ticket) => {
+      saving.current = false;
+      if (keepsDraft) void clearDraft(user!).catch(() => undefined);
       images.forEach((i) => URL.revokeObjectURL(i.preview));
       setImages([]);
       if (ticket?.ticket_uid) {
@@ -164,6 +228,14 @@ export function CreateTicketPage() {
       <Block className="!mb-2">
         <h1 className="m-0 text-3xl font-bold leading-tight">{t('create.title')}</h1>
       </Block>
+      {restored && (
+        <Block strong inset role="status" data-testid="draft-restored" className="flex items-center justify-between gap-3">
+          <span className="text-sm">{t('create.draftRestored')}</span>
+          <Button inline tonal small rounded className="!h-11 shrink-0 !px-4" onClick={discard} data-testid="draft-discard">
+            {t('create.draftDiscard')}
+          </Button>
+        </Block>
+      )}
 
       <BlockTitle>{t('create.location')}</BlockTitle>
       <Block strong inset>

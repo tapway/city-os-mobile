@@ -301,6 +301,8 @@ export const ms: Record<MessageKey, string> = {
   'msg.raw': '{message}',
   'event.merged': 'Digabungkan',
   'event.external_callback': 'Maklum balas luaran',
+  'create.draftRestored': 'Laporan anda yang belum dihantar dikembalikan.',
+  'create.draftDiscard': 'Buang',
   'create.cancel': 'Batal',
   'create.title': 'Lapor Insiden',
   'create.location': 'Lokasi',
