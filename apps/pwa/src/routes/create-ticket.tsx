@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
 import { SelectSheet, alphabetical } from './select-sheet';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -17,7 +17,8 @@ import { formatCoords } from '../lib/coords';
 import { dedupKey, nearbyDuplicate } from '../lib/dedup-nearby';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { getSessionUser } from '../lib/auth';
-import { clearDraft, loadDraft, saveDraft, type ReportDraft } from '../lib/report-draft';
+import { clearDraft, loadDraft, type ReportDraft } from '../lib/report-draft';
+import { useDraftAutosave } from '../hooks/useDraftAutosave';
 
 const URGENCY_KEYS: Record<'low' | 'medium' | 'high' | 'critical', MessageKey> = {
   low: 'priority.LOW',
@@ -97,25 +98,8 @@ export function CreateTicketPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const draft: ReportDraft = { title, description, incidentTypeCode, urgency, reporterName, reporterContact, camera, photos: images.map((i) => i.file) };
-  const latest = useRef(draft);
-  latest.current = draft;
-  // Off until the stored draft is loaded (so the empty form can't overwrite it), and after Submit.
-  const saving = useRef(false);
-  saving.current = keepsDraft && draftLoaded;
-  useEffect(() => {
-    if (!saving.current) return;
-    const id = setTimeout(() => void saveDraft(user!, latest.current).catch(() => undefined), 400);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftLoaded, title, description, incidentTypeCode, urgency, reporterName, reporterContact, camera, images]);
-  // Leaving (a tab, Cancel) saves at once, so the last keystrokes are kept.
-  useEffect(
-    () => () => {
-      if (saving.current) void saveDraft(user!, latest.current).catch(() => undefined);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  // Saving stops for good on Submit, so leaving the page can't bring the sent report back.
+  const stopSaving = useDraftAutosave(user, keepsDraft && draftLoaded, draft, [title, description, incidentTypeCode, urgency, reporterName, reporterContact, camera, images]);
   const discard = () => {
     images.forEach((i) => URL.revokeObjectURL(i.preview));
     fill({ title: '', description: '', incidentTypeCode: '', urgency: 'medium', reporterName: '', reporterContact: '', camera: null, photos: [] });
@@ -182,7 +166,7 @@ export function CreateTicketPage() {
       });
     },
     onSuccess: (ticket) => {
-      saving.current = false;
+      stopSaving();
       if (keepsDraft) void clearDraft(user!).catch(() => undefined);
       images.forEach((i) => URL.revokeObjectURL(i.preview));
       setImages([]);
