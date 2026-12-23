@@ -13,8 +13,6 @@ export interface InboxChip {
 export interface Inbox {
   /** The City Help role that opens this inbox. */
   role: string;
-  /** The City Help permission that opens it too, whatever the city calls the role (#41). */
-  permission: string;
   /** Work screen title. */
   titleKey: MessageKey;
   /** Name in the role switch. */
@@ -28,7 +26,6 @@ const ORDER: InboxRole[] = ['engineer', 'dispatcher', 'reviewer', 'supervisor', 
 export const INBOXES: Record<InboxRole, Inbox> = {
   engineer: {
     role: 'handling_staff',
-    permission: 'help:tickets:handle',
     titleKey: 'inbox.engineer.title',
     labelKey: 'inbox.engineer.label',
     chips: [
@@ -44,7 +41,6 @@ export const INBOXES: Record<InboxRole, Inbox> = {
   },
   dispatcher: {
     role: 'dispatch_officer',
-    permission: 'help:tickets:dispatch',
     titleKey: 'inbox.dispatcher.title',
     labelKey: 'inbox.dispatcher.label',
     chips: [
@@ -54,7 +50,6 @@ export const INBOXES: Record<InboxRole, Inbox> = {
   },
   reviewer: {
     role: 'reviewer',
-    permission: 'help:tickets:review',
     titleKey: 'inbox.reviewer.title',
     labelKey: 'inbox.reviewer.label',
     chips: [
@@ -64,7 +59,6 @@ export const INBOXES: Record<InboxRole, Inbox> = {
   },
   supervisor: {
     role: 'management',
-    permission: 'help:supervision:manage',
     titleKey: 'inbox.supervisor.title',
     labelKey: 'inbox.supervisor.label',
     chips: [
@@ -75,7 +69,6 @@ export const INBOXES: Record<InboxRole, Inbox> = {
   },
   operator: {
     role: 'intake_officer',
-    permission: 'help:tickets:intake',
     titleKey: 'inbox.operator.title',
     labelKey: 'inbox.operator.label',
     // City Help has no "created by me" filter, so Operators see the intake queue.
@@ -86,9 +79,9 @@ export const INBOXES: Record<InboxRole, Inbox> = {
   },
 };
 
-/** The inboxes a user can open, by role name or permission, in the fixed order. */
+/** The inboxes a user can open, in the fixed order. Roles without an inbox are ignored. */
 export function inboxRoles(roles: readonly string[] | undefined): InboxRole[] {
-  return ORDER.filter((r) => roles?.includes(INBOXES[r].role) || roles?.includes(INBOXES[r].permission));
+  return ORDER.filter((r) => roles?.includes(INBOXES[r].role));
 }
 
 /** List parameters for a chip; an unknown chip id falls back to the inbox's first chip. */
