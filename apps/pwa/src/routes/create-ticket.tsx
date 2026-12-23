@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
 import { SelectSheet, alphabetical } from './select-sheet';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { MapPin, Camera, X, Copy, Cctv } from 'lucide-react';
@@ -38,6 +38,9 @@ function growToFit(el: HTMLTextAreaElement) {
 export function CreateTicketPage() {
   const { t, tm, lang } = useLang();
   const navigate = useNavigate();
+  const router = useRouter();
+  // Cancel returns to wherever the report was opened from; a deep link falls back to Work.
+  const canGoBack = useCanGoBack();
   const geo = useGeolocation({ auto: true });
   const online = useOnlineStatus();
 
@@ -155,7 +158,7 @@ export function CreateTicketPage() {
   return (
     <div className="pb-4">
       <Block className="!mb-0">
-        <NavbarBackLink component="button" type="button" text={t('create.cancel')} showText onClick={() => navigate({ to: '/tickets' })} />
+        <NavbarBackLink component="button" type="button" text={t('create.cancel')} showText onClick={() => (canGoBack ? router.history.back() : navigate({ to: '/tickets' }))} />
       </Block>
 
       <Block className="!mb-2">

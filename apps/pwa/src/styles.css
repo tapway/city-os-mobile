@@ -340,6 +340,9 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 .page-in-back { animation-name: page-in-back; }
 @keyframes page-in { from { opacity: 0; transform: translateX(56px); } }
 @keyframes page-in-back { from { opacity: 0; transform: translateX(-56px); } }
+/* The report rises from the bottom like a sheet, not sideways like a tab. */
+.page-up { animation-name: page-up; animation-duration: 400ms; }
+@keyframes page-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }
 
 /* The password row holds the eye button (password-input.tsx); Konsta gives no class hook on the row. */
@@ -369,7 +372,8 @@ html.dark .select-option.is-picked { background: var(--k-color-md-dark-secondary
 
 /* Bottom bar: every item takes an equal share, so the Operator's five fit down to 320 px phones. */
 .dock .k-link { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; }
-.dock .k-tabbar-link-icon { width: min(4rem, 100%); }
+/* One pill size on every tab: Konsta sizes it to the label's width, so Work got a narrower pill than Profile. */
+.dock .k-tabbar-link-icon { width: 3.5rem; }
 
 /* Sign-in card: one inset for every line, fields flush with the button. */
 .login-card { border-radius: 28px; }
