@@ -43,4 +43,7 @@ describe('resolveDefaultView (probe wiring)', () => {
       { view: 'all', latched: null, probing: false },
     ]);
   });
+  it('the handle permission alone counts as an engineer (#41)', () => {
+    expect(run(['help:tickets:handle'], [pending])[0]).toEqual({ view: 'all', latched: null, probing: true });
+  });
 });
