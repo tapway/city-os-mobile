@@ -20,9 +20,6 @@ importers:
       '@city-os/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@fontsource/barlow-condensed':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@radix-ui/react-dialog':
         specifier: ^1.1.0
         version: 1.1.23(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -998,9 +995,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@fontsource/barlow-condensed@5.3.1':
-    resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
 
   '@inquirer/ansi@2.0.7':
     resolution: {integrity: sha512-3eTuUO1vH2cZm2ZKHeQxnOqlTi9EfZDGgIe3BL3I4u+rJHocr9Fz86M4fjYABPvFnQG/gGK551HqDiIcETwU6Q==}
@@ -4257,8 +4251,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.25.12':
     optional: true
-
-  '@fontsource/barlow-condensed@5.3.1': {}
 
   '@inquirer/ansi@2.0.7': {}
 

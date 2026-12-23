@@ -1,9 +1,5 @@
 /// <reference types="vite-plugin-pwa/client" />
 import { App } from 'konsta/react';
-import '@fontsource/barlow-condensed/400.css';
-import '@fontsource/barlow-condensed/500.css';
-import '@fontsource/barlow-condensed/600.css';
-import '@fontsource/barlow-condensed/700.css';
 import { applyTheme, getTheme } from './lib/theme';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
