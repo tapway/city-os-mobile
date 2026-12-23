@@ -37,3 +37,37 @@ for (const width of [320, 360, 393, 412]) {
     await expect(page.getByText('Profile', { exact: true })).toBeInViewport({ ratio: 1 });
   });
 }
+
+const settle = (page: Page) =>
+  page.locator('.page-in').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+
+for (const width of [320, 412]) {
+  test(`the tab highlight is the same size on every tab at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await stub(page, ['intake_officer']);
+    await page.route('**/api/v1/me/**', (r) => json(r, {}));
+    await page.goto(APP + '/tickets');
+    await expect(page.getByTestId('dock-plus')).toBeVisible();
+    const widths = new Set<number>();
+    for (const label of ['Work', 'Map', 'Alerts', 'Profile']) {
+      await page.locator('.dock a').filter({ hasText: label }).click();
+      await settle(page);
+      const pill = page.locator('.dock a[aria-current="page"] .k-tabbar-link-icon');
+      widths.add(Math.round((await pill.boundingBox())!.width));
+    }
+    expect([...widths]).toHaveLength(1);
+  });
+}
+
+test('the report slides up from the bottom, and Cancel returns to the tab you came from', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await stub(page, ['intake_officer']);
+  await page.route('**/api/v1/incident-types*', (r) => json(r, []));
+  await page.goto(APP + '/map');
+  await expect(page.getByTestId('dock-plus')).toBeVisible();
+  await page.getByTestId('dock-plus').click();
+  await expect(page).toHaveURL(/\/create-ticket$/);
+  await expect(page.locator('.page-in.page-up')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(/\/map$/);
+});

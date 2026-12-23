@@ -87,9 +87,9 @@ export function RootLayout() {
   // A new tab slides in from the side of the tab you came from (CSS; none under reduced motion).
   const tab = TABS.findIndex((p) => isActive(p));
   const lastTab = useRef(tab);
-  const slide = useRef<'page-in' | 'page-in page-in-back'>('page-in');
+  const slide = useRef<'page-in' | 'page-in page-in-back' | 'page-in page-up'>('page-in');
   if (lastTab.current !== tab) {
-    slide.current = tab < lastTab.current ? 'page-in page-in-back' : 'page-in';
+    slide.current = TABS[tab] === '/create-ticket' ? 'page-in page-up' : tab < lastTab.current ? 'page-in page-in-back' : 'page-in';
     lastTab.current = tab;
   }
 
