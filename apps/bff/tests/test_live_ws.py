@@ -31,7 +31,7 @@ def media():
 
     async def main():
         box["stop"] = asyncio.Event()
-        async with websockets.serve(talk, "127.0.0.1", 0) as server:
+        async with websockets.serve(talk, "127.0.0.1", 0, close_timeout=1) as server:
             box["port"] = server.sockets[0].getsockname()[1]
             ready.set()
             await box["stop"].wait()
