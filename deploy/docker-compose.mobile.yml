@@ -55,6 +55,7 @@ services:
       EVIDENCE_IMAGE_HOSTS: ${EVIDENCE_IMAGE_HOSTS:-}
       EVIDENCE_IMAGE_VERIFY_TLS: ${EVIDENCE_IMAGE_VERIFY_TLS:-true}
       LIVE_VIDEO_URL: ${LIVE_VIDEO_URL:-}
+      MEDIA_WS_HOSTS: ${MEDIA_WS_HOSTS:-}
       # --- Place names (coordinates when empty) -------------------------------
       CAMERA_DIRECTORY_URL: ${CAMERA_DIRECTORY_URL:-}
     # To join an existing docker network (e.g. City Help's "deploy_default") so

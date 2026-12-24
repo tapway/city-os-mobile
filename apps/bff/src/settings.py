@@ -89,6 +89,9 @@ class Settings(BaseSettings):
     live_video_url: str = ""
     # How long one Watch Live link works. cam-hls stops a stream after 10 minutes.
     live_link_seconds: int = 600
+    # H5player: the camera system's media servers this service can reach (host:port,
+    # comma separated, tried in order). Empty: live video plays over HLS only.
+    media_ws_hosts: str = ""
 
     # --- Place names ----------------------------------------------------------
     # City Nexus's camera list (Stellio), e.g. http://stellio:8080/ngsi-ld/v1. Gives AI
@@ -101,6 +104,10 @@ class Settings(BaseSettings):
     @property
     def evidence_image_hosts_list(self) -> list[str]:
         return [h.strip().lower() for h in self.evidence_image_hosts.split(",") if h.strip()]
+
+    @property
+    def media_ws_hosts_list(self) -> list[str]:
+        return [h.strip() for h in self.media_ws_hosts.split(",") if h.strip()]
 
     @property
     def browser_keycloak_url(self) -> str:

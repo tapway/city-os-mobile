@@ -29,6 +29,11 @@ def client():
     return TestClient(app)
 
 
+@pytest.fixture
+def h5(monkeypatch):
+    monkeypatch.setattr(settings, "media_ws_hosts", "10.1.2.4:559")
+
+
 def ticket(status=200, **fields):
     return respx.get(f"{settings.city_help_api_url}/api/v1/events/{UID}").mock(
         return_value=httpx.Response(status, json={"ticket_uid": UID, **fields})
@@ -187,3 +192,44 @@ def test_live_is_off_when_not_configured(client):
 def test_live_failures_keep_their_meaning(client, upstream, expected):
     respx.get(f"http://cam-hls:8080/hls/{REF}/stream.m3u8").mock(return_value=httpx.Response(upstream))
     assert client.get(f"/api/mobile/live/{media.make_live_token(REF)}/stream.m3u8").status_code == expected
+
+
+def ws_address(ref=REF, **response):
+    return respx.get(f"{settings.city_help_api_url}/api/v1/events/7/cameras/{ref}/live").mock(**response)
+
+
+@respx.mock
+def test_h5player_address_comes_from_city_help_with_hls_beside_it(client, h5):
+    ticket(id=7, camera_id=REF)
+    path = "/wss/@172.22.4.19/openUrl/AbC123?token=x"
+    ask = ws_address(return_value=httpx.Response(200, json={"url": path, "protocol": "ws"}))
+    body = start(client).json()
+    assert body["ws_url"] == path
+    assert body["url"].endswith("/stream.m3u8")
+    assert ask.calls[0].request.headers["authorization"] == "Bearer t"
+    settings.live_video_url = ""
+    assert start(client).json()["url"] is None  # H5player alone is enough
+
+
+@respx.mock
+@pytest.mark.parametrize("answer", [
+    {"return_value": httpx.Response(404)},
+    {"return_value": httpx.Response(200, text="not json")},
+    {"return_value": httpx.Response(200, json={"url": "/stream/hls/x/stream.m3u8"})},
+    {"return_value": httpx.Response(200, json={"url": "wss://evil.example/openUrl/x"})},
+    {"return_value": httpx.Response(200, json={"url": "/wss/../media"})},
+    {"side_effect": httpx.ReadTimeout("slow")},
+])
+def test_without_a_good_h5player_address_hls_is_left(client, h5, answer):
+    ticket(id=7, camera_id=REF)
+    ws_address(**answer)
+    body = start(client).json()
+    assert body["ws_url"] is None
+    assert body["url"].endswith("/stream.m3u8")
+
+
+@respx.mock
+def test_h5player_is_off_when_not_configured(client):
+    ticket(id=7, camera_id=REF)
+    assert start(client).json()["ws_url"] is None
+    assert len(respx.calls) == 1  # City Help was not asked for an address

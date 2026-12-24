@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .account import router as account_router
 from .auth import router as auth_router
+from .live_ws import router as live_ws_router
 from .media import close_image_client, router as media_router
 from .place import router as place_router
 from .proxy import close_http_client, router as proxy_router
@@ -40,6 +41,7 @@ app.include_router(uploads_router)
 app.include_router(media_router)
 app.include_router(place_router)
 app.include_router(proxy_router, prefix="/api")
+app.include_router(live_ws_router)
 
 
 @app.get("/health")

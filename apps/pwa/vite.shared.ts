@@ -9,6 +9,8 @@ import type { VitePWAOptions } from 'vite-plugin-pwa';
 export const apiProxy = {
   '/api': { target: 'http://127.0.0.1:8002', changeOrigin: true },
   '/auth': { target: 'http://127.0.0.1:8002', changeOrigin: true },
+  // H5player's video sockets.
+  '^/(wss/|media($|\\?))': { target: 'http://127.0.0.1:8002', changeOrigin: true, ws: true },
 };
 
 export const pwaOptions: Partial<VitePWAOptions> = {
@@ -24,7 +26,7 @@ export const pwaOptions: Partial<VitePWAOptions> = {
       // .mjs: the MapLibre worker, so the Map tab opens offline too.
       globPatterns: ['**/*.{js,mjs,css,html}'],
       // Live video needs a network anyway: download its player only on Watch Live.
-      globIgnores: ['**/hls.light-*.js'],
+      globIgnores: ['**/hls.light-*.js', 'h5player/**'],
     },
     manifest: {
       name: 'City OS Operations',
