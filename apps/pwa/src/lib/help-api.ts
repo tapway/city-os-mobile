@@ -7,6 +7,7 @@
  * live outside it while events and workflows live inside it.
  */
 import { ApiError, apiFetch, apiJson, apiUpload } from './api';
+import type { DetectionBoxes } from './detection-box';
 
 // ---------------------------------------------------------------- /api/v1/events
 
@@ -46,6 +47,8 @@ export interface TicketDetail extends TicketListItem {
   jira_issue_key: string | null;
   is_locked: boolean;
   image_urls: string[] | null;
+  /** Where the AI saw the problem. Missing on an older City Help. */
+  detection_boxes?: DetectionBoxes | null;
   camera_id: string | null;
   video_url: string | null;
   reporter_name: string | null;

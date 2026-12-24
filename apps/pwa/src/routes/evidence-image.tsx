@@ -3,7 +3,11 @@ import { ImageOff } from 'lucide-react';
 import { defaultEvidenceDeps, evidenceSource, loadEvidenceImage, type EvidenceImageDeps } from '../lib/evidence-image';
 import { storageUrl } from '../lib/help-api';
 import { useLang } from '../i18n/react';
+import type { DetectionBox } from '../lib/detection-box';
+import { BoxOverlay, useNaturalSize } from './boxed-photo';
 import { PhotoViewer } from './photo-viewer';
+
+const NO_BOXES: DetectionBox[] = [];
 
 export type EvidenceThumbState =
   | { status: 'loading' }
@@ -16,21 +20,24 @@ const BOX_STYLE = {
 
 /** One evidence thumbnail: the photo, a loading box, or a tap-to-retry "Photo not available" box. */
 export function EvidenceThumbView({
-  state, alt, openLabel, unavailable, retry, onRetry, onOpen, onError,
+  state, alt, openLabel, unavailable, retry, boxes = NO_BOXES, onRetry, onOpen, onError,
 }: {
   state: EvidenceThumbState;
   alt: string;
   openLabel: string;
   unavailable: string;
   retry: string;
+  boxes?: DetectionBox[];
   onRetry: () => void;
   onOpen?: () => void;
   onError?: () => void;
 }) {
+  const { size, onLoad } = useNaturalSize();
   if (state.status === 'ready') {
     return (
-      <button type="button" aria-label={openLabel} aria-haspopup="dialog" onClick={onOpen} data-testid="evidence-open" className="cursor-pointer">
-        <img src={state.src} alt={alt} onError={onError} style={{ ...BOX_STYLE, objectFit: 'cover', display: 'block' }} />
+      <button type="button" aria-label={openLabel} aria-haspopup="dialog" onClick={onOpen} data-testid="evidence-open" className="relative cursor-pointer">
+        <img src={state.src} alt={alt} onLoad={onLoad} onError={onError} style={{ ...BOX_STYLE, objectFit: 'cover', display: 'block' }} />
+        {size && <BoxOverlay boxes={boxes} size={size} fit="cover" />}
       </button>
     );
   }
@@ -61,7 +68,7 @@ export function EvidenceThumbView({
  * that can be tapped to retry; a transient failure (offline, 5xx, timeout) also
  * retries once by itself when the device comes back online.
  */
-export function EvidenceImage({ url, deps = defaultEvidenceDeps }: { url: string; deps?: EvidenceImageDeps }) {
+export function EvidenceImage({ url, boxes, deps = defaultEvidenceDeps }: { url: string; boxes?: DetectionBox[]; deps?: EvidenceImageDeps }) {
   const { t } = useLang();
   const [state, setState] = useState<EvidenceThumbState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -110,12 +117,13 @@ export function EvidenceImage({ url, deps = defaultEvidenceDeps }: { url: string
         openLabel={t('detail.openPhoto')}
         unavailable={t('detail.photoUnavailable')}
         retry={t('detail.photoRetry')}
+        boxes={boxes}
         onRetry={() => setAttempt((n) => n + 1)}
         onOpen={() => setOpen(true)}
         onError={() => setState({ status: 'unavailable', retryable: false })}
       />
       {open && state.status === 'ready' && (
-        <PhotoViewer src={state.src} alt={t('detail.evidenceAlt')} closeLabel={t('detail.closePhoto')} onClose={close} />
+        <PhotoViewer src={state.src} alt={t('detail.evidenceAlt')} closeLabel={t('detail.closePhoto')} boxes={boxes} onClose={close} />
       )}
     </>
   );
