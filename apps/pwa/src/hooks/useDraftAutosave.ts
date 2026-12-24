@@ -12,6 +12,9 @@ import { saveDraft, type ReportDraft } from '../lib/report-draft';
 export function useDraftAutosave(user: string | null, on: boolean, draft: ReportDraft, changes: readonly unknown[]): () => void {
   const latest = useRef(draft);
   latest.current = draft;
+  // The unmount save runs with the first render's values, so it reads the user from here.
+  const userRef = useRef(user);
+  userRef.current = user;
   const stopped = useRef(false);
   const saving = useRef(false);
   saving.current = !!user && on && !stopped.current;
@@ -25,7 +28,7 @@ export function useDraftAutosave(user: string | null, on: boolean, draft: Report
 
   useEffect(
     () => () => {
-      if (saving.current) void saveDraft(user!, latest.current).catch(() => undefined);
+      if (saving.current) void saveDraft(userRef.current!, latest.current).catch(() => undefined);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
