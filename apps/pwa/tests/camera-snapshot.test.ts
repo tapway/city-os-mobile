@@ -52,6 +52,13 @@ describe('camera snapshot card', () => {
     expect(html).not.toContain('<video');
   });
 
+  it('offers Watch Live only when the camera can be watched, also when the still failed', () => {
+    expect(render()).not.toContain('data-testid="camera-live"');
+    expect(render({ onWatchLive: () => {} })).toContain('Watch Live');
+    expect(render({ onWatchLive: () => {}, failed: true, src: null })).toContain('Watch Live');
+    expect(render({ liveNotice: 'Live video stopped.' })).toContain('Live video stopped.');
+  });
+
   it('shows a loading placeholder while fetching', () => {
     const html = render({ busy: true });
     expect(html).toContain('aria-label="Loading snapshot"');

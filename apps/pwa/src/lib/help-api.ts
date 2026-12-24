@@ -438,6 +438,11 @@ export async function uploadImage(file: File, uid?: string): Promise<UploadResul
   return apiUpload<UploadResult>('/api/uploads', form);
 }
 
+/** Ask for a short-lived live video link for the ticket's camera. */
+export async function startLive(uid: string): Promise<{ url: string; expires_in: number }> {
+  return apiJson(`/api/mobile/tickets/${encodeURIComponent(uid)}/live`, { method: 'POST' });
+}
+
 /** Query-string helper so callers never hand-build `/api/storage/...` paths. */
 export function storageUrl(imageUrl: string): string {
   if (/^https?:\/\//i.test(imageUrl) || imageUrl.startsWith('data:')) return imageUrl;

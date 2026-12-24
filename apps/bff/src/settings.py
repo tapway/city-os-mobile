@@ -77,9 +77,26 @@ class Settings(BaseSettings):
     minio_region: str = "us-east-1"
     minio_secure: bool = False
 
+    # --- Camera pictures and live video --------------------------------------
+    # AI tickets point at a picture on the camera system's own network. Only these
+    # hosts (comma separated) are ever fetched; empty turns the feature off.
+    evidence_image_hosts: str = ""
+    # Set to false only when that camera system uses a self-signed certificate.
+    evidence_image_verify_tls: bool = True
+    max_evidence_image_bytes: int = 10 * 1024 * 1024
+    # The service that turns camera streams into HLS (City Help's cam-hls), e.g.
+    # http://dbkl-help5-cam-hls:8080. Empty turns live video off.
+    live_video_url: str = ""
+    # How long one Watch Live link works. cam-hls stops a stream after 10 minutes.
+    live_link_seconds: int = 600
+
     model_config = {"env_file": ".env", "extra": "allow"}
 
     # ---------------------------------------------------------------- helpers
+    @property
+    def evidence_image_hosts_list(self) -> list[str]:
+        return [h.strip().lower() for h in self.evidence_image_hosts.split(",") if h.strip()]
+
     @property
     def browser_keycloak_url(self) -> str:
         """Keycloak base the browser is redirected to.
