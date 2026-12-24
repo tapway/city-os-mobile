@@ -316,16 +316,18 @@ async def logout(request: Request):
     if refresh_token:
         await revoke_token(refresh_token)
 
+    return signed_out_response()
+
+
+def signed_out_response() -> Response:
+    """The reply that ends the session on this device: every session cookie cleared."""
     response = Response(
         content=json.dumps({"status": "logged_out"}),
         media_type="application/json",
         status_code=200,
     )
-    response.delete_cookie("refresh_token", path="/")
-    response.delete_cookie(SESSION_USER_COOKIE, path="/")
-    response.delete_cookie("pkce_verifier", path="/")
-    response.delete_cookie("oauth_state", path="/")
-    response.delete_cookie("oauth_origin", path="/")
+    for name in ("refresh_token", SESSION_USER_COOKIE, "pkce_verifier", "oauth_state", "oauth_origin"):
+        response.delete_cookie(name, path="/")
     return response
 
 

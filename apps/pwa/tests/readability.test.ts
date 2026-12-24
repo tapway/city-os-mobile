@@ -16,11 +16,21 @@ const contrast = (a: string, b: string) => {
   const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (l1 + 0.05) / (l2 + 0.05);
 };
-const token = (name: string) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))![1];
+const lightCss = css.slice(css.indexOf(':root {'), css.lastIndexOf('.dark {'));
+const darkCss = css.slice(css.lastIndexOf('.dark {'));
+const tokenIn = (block: string, name: string) => block.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))![1];
 
 describe('readability floor (Impeccable audit, 19 Oct)', () => {
-  it('--ink-dim meets WCAG AA 4.5:1 on the glass panel colour (#0c111e)', () => {
-    expect(contrast(token('ink-dim'), '#0c111e')).toBeGreaterThanOrEqual(4.5);
+  it('--ink-dim meets WCAG AA 4.5:1 on the dark glass panel colour (#0c111e)', () => {
+    expect(contrast(tokenIn(darkCss, 'ink-dim'), '#0c111e')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('light theme: body and secondary text meet 4.5:1 on the page and on cards', () => {
+    for (const bg of [tokenIn(lightCss, 'bg-deep'), tokenIn(lightCss, 'bg')]) {
+      for (const name of ['ink', 'ink-dim', 'ink-faint', 'cyan', 'danger', 'safe', 'warn']) {
+        expect(contrast(tokenIn(lightCss, name), bg), `${name} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it('no route or HUD label renders text below 12px', () => {
@@ -32,10 +42,9 @@ describe('readability floor (Impeccable audit, 19 Oct)', () => {
     for (const m of css.matchAll(/font-size:\s*(\d+)px/g)) expect(Number(m[1])).toBeGreaterThanOrEqual(12);
   });
 
-  it('the status chip row shows that it scrolls and keeps the active chip in view', () => {
+  it('the ticket list filter is a four-way segmented control', () => {
     const tickets = readFileSync(resolve(src, 'routes/tickets.tsx'), 'utf8');
-    expect(tickets).toMatch(/className="[^"]*chip-row/);
-    expect(css).toMatch(/\.chip-row\s*\{[^}]*mask-image/);
-    expect(tickets).toMatch(/scrollIntoView\(/);
+    expect(tickets).toMatch(/<Segmented\b[^>]*\bstrong\b[^>]*\brounded\b/);
+    expect(tickets).toMatch(/<SegmentedButton\b/);
   });
 });

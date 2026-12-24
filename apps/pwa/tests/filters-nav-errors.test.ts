@@ -1,29 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import { listTicketsQuery } from '../src/lib/help-api';
-import { TICKET_FILTERS, defaultTicketFilter, filterTestId } from '../src/lib/ticket-filters';
+import { defaultTicketFilter, filterTestId } from '../src/lib/ticket-filters';
 import { canCreateTickets } from '../src/lib/permissions';
 import { errorDetail, ApiError, toApiErrorFromText } from '../src/lib/api';
 import { translateMsg, msgOf, translate, initLang, setLang } from '../src/i18n';
 import { en } from '../src/i18n/en';
 import { ms } from '../src/i18n/ms';
 
-describe('I4: To accept filter', () => {
+describe('I4: ticket filters', () => {
   it('sends state=dispatch', () => {
     expect(new URLSearchParams(listTicketsQuery({ state: 'dispatch' })).get('state')).toBe('dispatch');
     expect(new URLSearchParams(listTicketsQuery({})).has('state')).toBe(false);
   });
-  it('is a filter with the M7 test id source and state=dispatch', () => {
-    const f = TICKET_FILTERS.find((x) => x.id === 'to_accept');
-    expect(f).toMatchObject({ state: 'dispatch', labelKey: 'tickets.filter.toAccept' });
-    expect(filterTestId(f!)).toBe('tickets-filter-to-accept');
-    expect(filterTestId(TICKET_FILTERS.find((x) => x.id === 'mine')!)).toBe('tickets-filter-mine');
-    expect(en['tickets.filter.toAccept']).toBeTruthy();
-    expect(ms['tickets.filter.toAccept']).toBeTruthy();
+  it('turns chip ids into test ids', () => {
+    expect(['new', 'in_progress', 'done'].map((id) => filterTestId({ id }))).toEqual(['tickets-filter-new', 'tickets-filter-in-progress', 'tickets-filter-done']);
   });
-  it('engineer default stays Mine (state=dispatch is not scoped to the caller yet)', () => {
-    expect(defaultTicketFilter(['handling_staff'])).toBe('mine');
-    // a pending To accept count must not change it
-    expect((defaultTicketFilter as (...a: unknown[]) => string)(['handling_staff'], 3)).toBe('mine');
+  it('engineer default is All, and New only when the probe found work', () => {
+    expect(defaultTicketFilter(['handling_staff'])).toBe('all');
+    expect(defaultTicketFilter(['handling_staff'], { toAcceptCount: 3 })).toBe('new');
   });
   it('others stay on All regardless of count', () => {
     expect(defaultTicketFilter(['intake_officer'])).toBe('all');

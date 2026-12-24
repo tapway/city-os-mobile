@@ -207,4 +207,38 @@ describe('code page markup', () => {
   it('shows the error as an alert', () => {
     expect(render(true, 'login.error.401code')).toMatch(/role="alert"[^>]*>[^<]*wrong username, password or code/);
   });
+
+  it('codePage_render_showsSixBoxesOverOneSixDigitInput', () => {
+    const html = render(true);
+    expect(html.match(/data-testid="otp-box"/g)).toHaveLength(6);
+    expect(html).toContain('maxlength="6"');
+    expect(html).toContain('aria-label="code"');
+  });
+
+  it('codePage_render_mainButtonSaysVerify', () => {
+    expect(render(true)).toMatch(/type="submit"[^>]*>[^<]*verify</);
+  });
+
+  it('codePage_error_marksEveryBoxAndTheInputInvalid', () => {
+    const html = render(true, 'login.error.401code');
+    expect(html.match(/otp-box-bad/g)).toHaveLength(6);
+    expect(html).toContain('aria-invalid="true"');
+  });
+
+  it('passwordPage_render_mainButtonSaysSignIn', () => {
+    const html = renderToStaticMarkup(
+      createElement(PasswordLoginFields, {
+        busy: false,
+        error: null,
+        step: 'credentials',
+        username: '',
+        showNoCode: true,
+        onNext: () => {},
+        onCode: () => {},
+        onSkipCode: () => {},
+        onBack: () => {},
+      }),
+    ).toLowerCase();
+    expect(html).toMatch(/type="submit"[^>]*>[^<]*sign in</);
+  });
 });

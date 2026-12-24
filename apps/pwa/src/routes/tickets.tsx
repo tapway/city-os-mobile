@@ -1,281 +1,284 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
-import { Search, RefreshCw, MapPin, X } from 'lucide-react';
-import { Badge } from '@city-os/ui';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { ChevronDown, Inbox, Search, SearchX } from 'lucide-react';
+import {
+  Actions, ActionsButton, ActionsGroup, ActionsLabel, Block, Button, Chip, List, ListInput, ListItem, Segmented, SegmentedButton,
+} from 'konsta/react';
 import { listTickets, MAX_QUERY_LENGTH, clampChars, type TicketListItem } from '../lib/help-api';
 import { getAccessToken, getSessionUser } from '../lib/auth';
-import { TICKET_FILTERS as FILTERS, resolveDefaultView, filterTestId, type DefaultView } from '../lib/ticket-filters';
+import { canCreateTickets } from '../lib/permissions';
+import { filterTestId, resolveDefaultView, type DefaultView } from '../lib/ticket-filters';
+import { INBOXES, inboxRoles, type InboxRole } from '../lib/work-inbox';
+import { lastWorkRole, rememberWorkRole } from '../lib/map-pins';
+import { TIME_RANGES, inRange, type TimeRange } from '../lib/time-range';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { formatDateTime } from '../i18n/format';
 import { useLang } from '../i18n/react';
-import { statusLabel } from '../i18n/labels';
+import { ticketRowParts } from './ticket-row';
 
-const STATUS_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'danger'> = {
-  OPEN: 'warning',
-  VERIFIED: 'default',
-  ASSIGNED: 'default',
-  IN_PROGRESS: 'warning',
-  RESOLVED: 'success',
-  CLOSED: 'default',
+
+const SELECTED_CHIP = {
+  fillBgMaterial: 'bg-md-light-secondary-container dark:bg-md-dark-secondary-container',
+  fillTextMaterial: 'text-md-light-on-secondary-container dark:text-md-dark-on-secondary-container',
 };
 
+/** Work tab: the inbox for the user's role, with a role switch when they hold several. */
 export function TicketsPage() {
-  const { t, lang } = useLang();
   const navigate = useNavigate();
-  const online = useOnlineStatus();
-  const [search, setSearch] = useState('');
-  // null = the user has not chosen: Mine for handling staff, All for others.
-  const [chosenFilter, setChosenFilter] = useState<string | null>(null);
-  const debouncedSearch = useDebouncedValue(search, 300);
   const roles = getSessionUser()?.roles;
-  const isEngineer = !!roles?.includes('handling_staff');
-  const toAcceptFilter = FILTERS.find((f) => f.id === 'to_accept')!;
-  // The first settled probe answer decides the default and is kept (see resolveDefaultView).
-  const latchedRef = useRef<DefaultView | null>(null);
+  const found = inboxRoles(roles);
+  // A user with none of the five roles still gets a list; the server decides what they may read.
+  const inboxes: InboxRole[] = found.length ? found : [canCreateTickets(roles) ? 'operator' : 'supervisor'];
+  const [role, setRoleState] = useState<InboxRole>(() => lastWorkRole(inboxes) ?? inboxes[0]!);
+  const setRole = (r: InboxRole) => {
+    rememberWorkRole(r);
+    setRoleState(r);
+  };
 
-  // Probe for the engineer's default view. Same query key as the To accept chip
-  // (empty search), so choosing the chip afterwards reuses the cached answer.
-  const probe = useQuery({
-    queryKey: ['tickets', '', toAcceptFilter.id],
-    queryFn: () => listTickets({ state: toAcceptFilter.state, limit: 50 }),
-    enabled: !!getAccessToken() && isEngineer && chosenFilter === null && latchedRef.current === null,
-    retry: false,
+  useEffect(() => {
+    if (!getAccessToken()) navigate({ to: '/login' });
+  }, [navigate]);
+
+  // Keyed so chips, search and time range reset on a role switch.
+  return <WorkInbox key={role} role={role} roles={inboxes} setRole={setRole} />;
+}
+
+function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole[]; setRole: (r: InboxRole) => void }) {
+  const { t, lang } = useLang();
+  const online = useOnlineStatus();
+  const inbox = INBOXES[role];
+  const sessionRoles = getSessionUser()?.roles;
+  const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const [range, setRange] = useState<TimeRange>('all');
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [chosen, setChosen] = useState<string | null>(null);
+  // No date filter on the server yet (tapway/city-help-2.0#398): load the maximum page while a range is set.
+  const limit = range === 'all' ? 50 : 200;
+
+  const results = useQueries({
+    queries: inbox.chips.map((chip) => ({
+      queryKey: ['tickets', role, chip.id, debouncedSearch, limit],
+      queryFn: () => listTickets({ ...chip.params, q: debouncedSearch, limit }),
+      enabled: !!getAccessToken(),
+    })),
   });
-  // Settled = answered, failed, or paused offline (no answer is coming): then Mine.
-  const settled = probe.isSuccess || probe.isError || probe.fetchStatus === 'paused';
-  const resolved = resolveDefaultView(latchedRef.current, roles, { settled, count: probe.data?.total ?? null });
-  latchedRef.current = resolved.latched;
-  const probing = chosenFilter === null && resolved.probing;
-  const activeId = chosenFilter ?? resolved.view;
-  const activeFilter = FILTERS.find((f) => f.id === activeId) ?? FILTERS[0]!;
+
+  // Engineers open on New only when something waits to be accepted (latched, see resolveDefaultView).
+  const latchedRef = useRef<DefaultView | null>(null);
+  let defaultChip = inbox.chips[0]!.id;
+  let probing = false;
+  if (role === 'engineer') {
+    const probe = results[0]!;
+    const settled = probe.isSuccess || probe.isError || probe.fetchStatus === 'paused';
+    const resolved = resolveDefaultView(latchedRef.current, sessionRoles, { settled, count: probe.data?.total ?? null });
+    latchedRef.current = resolved.latched;
+    probing = chosen === null && resolved.probing;
+    defaultChip = resolved.view === 'new' ? 'new' : 'in_progress';
+  }
+  const activeId = chosen ?? defaultChip;
+  const activeIndex = Math.max(0, inbox.chips.findIndex((c) => c.id === activeId));
+  const activeChip = inbox.chips[activeIndex]!;
+  const active = results[activeIndex]!;
+
+  const now = new Date();
+  const inWindow = (tk: TicketListItem) => inRange(tk, range, now);
+  const countOf = (i: number) => {
+    const data = results[i]?.data;
+    if (!data) return null;
+    return range === 'all' ? data.total : data.items.filter(inWindow).length;
+  };
+  const tickets = (active.data?.items ?? []).filter(inWindow);
+  const isLoading = active.isLoading || probing;
+  const error = active.error;
+  const searching = debouncedSearch.trim().length > 0;
+  const rangeLabel = t(TIME_RANGES.find((r) => r.id === range)!.labelKey);
+
   const chipRowRef = useRef<HTMLDivElement>(null);
-  // The row scrolls sideways; keep the chosen chip visible (a default like
-  // "In progress" may start off-screen on a narrow phone).
   useEffect(() => {
     chipRowRef.current
       ?.querySelector<HTMLElement>('[aria-pressed="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [activeFilter.id]);
-
-  useEffect(() => {
-    if (!getAccessToken()) {
-      navigate({ to: '/login' });
-    }
-  }, [navigate]);
-
-  const { data, isLoading: listLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ['tickets', debouncedSearch, activeFilter.id],
-    queryFn: () =>
-      listTickets({
-        q: debouncedSearch,
-        status: activeFilter.statuses,
-        assignee: activeFilter.assignee,
-        state: activeFilter.state,
-        limit: 50,
-      }),
-    enabled: !!getAccessToken() && !probing,
-  });
-
-  const isLoading = listLoading || probing;
-  const tickets = data?.items ?? [];
-  const total = data?.total ?? 0;
-  const searching = debouncedSearch.trim().length > 0;
-
-  const header = (
-    <div
-      className="app-header"
-      style={{ padding: '12px 16px', marginBottom: 12, marginTop: -16, marginLeft: -16, marginRight: -16 }}
-    >
-      <div className="flex items-center justify-between">
-        <h1 className="hud-title" style={{ margin: 0 }}>{t('tickets.title')}</h1>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          aria-label={t('tickets.refreshAria')}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 6, background: 'transparent',
-            border: '1px solid var(--border)', color: 'var(--cyan)', borderRadius: 2,
-            padding: '6px 10px', fontSize: 12, fontFamily: 'var(--font-label)',
-            textTransform: 'uppercase', letterSpacing: '0.08em', cursor: 'pointer',
-          }}
-        >
-          <RefreshCw size={13} className={isFetching ? 'animate-spin' : undefined} />
-          {isFetching ? t('tickets.loading') : t('tickets.refresh')}
-        </button>
-      </div>
-      <div style={{ fontSize: 12, color: 'var(--ink-dim)', fontFamily: 'var(--font-label)', marginTop: 4 }}>
-        {isLoading ? t('tickets.loading') : t('tickets.count', { shown: tickets.length, total })}
-      </div>
-    </div>
-  );
+  }, [activeChip.id]);
 
   return (
-    <div className="app-content" style={{ padding: '16px' }}>
-      {header}
-
-      {!online && (
-        <div
-          role="status"
-          className="glass-panel"
-          style={{ padding: '8px 12px', marginBottom: 12, borderColor: 'rgba(239,68,68,0.4)' }}
-        >
-          <p style={{ color: 'var(--danger)', fontSize: 12 }}>
-            {t('offline.listNotice')}
-          </p>
+    <div className="pb-4">
+      <Block className="!mb-0 !mt-3 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="m-0 text-2xl font-semibold leading-tight">{roles.length > 1 ? t('nav.tickets') : t(inbox.titleKey)}</h1>
+          <div className="text-sm ink-muted">
+            {roles.length > 1 ? t('work.workingAs', { role: t(inbox.labelKey) }) : t(inbox.labelKey)}
+          </div>
         </div>
-      )}
+        {!searchOpen && (
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label={t('work.searchOpen')}
+            data-testid="work-search-open"
+            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
+          >
+            <Search size={24} aria-hidden="true" />
+          </button>
+        )}
+      </Block>
 
-      {/* Search */}
-      <div className="glass-panel" style={{ padding: '10px 12px', marginBottom: 10 }}>
-        <label htmlFor="ticket-search" className="hud-label" style={{ display: 'block', marginBottom: 6 }}>
-          {t('tickets.searchLabel')}
-        </label>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Search size={15} style={{ color: 'var(--ink-dim)', flexShrink: 0 }} />
-          <input
-            id="ticket-search"
+      {searchOpen && (
+        <List strong inset className="!my-2">
+          <ListInput
             type="search"
+            inputId="ticket-search"
+            label={t('tickets.searchLabel')}
             value={search}
-            onChange={(e) => setSearch(clampChars(e.target.value, MAX_QUERY_LENGTH))}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setSearch(clampChars(e.target.value, MAX_QUERY_LENGTH))}
             maxLength={MAX_QUERY_LENGTH}
             placeholder={t('tickets.searchPlaceholder')}
             autoComplete="off"
-            style={{
-              flex: 1, background: 'var(--bg-deep)', border: '1px solid var(--border)',
-              borderRadius: 2, padding: '8px 10px', color: 'var(--ink)', fontSize: 13,
-              fontFamily: 'var(--font-body)',
-            }}
+            autoFocus
+            clearButton={!!search}
+            onClear={() => setSearch('')}
           />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label={t('tickets.searchClear')}
-              style={{ background: 'none', border: 'none', color: 'var(--ink-dim)', cursor: 'pointer' }}
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
-      </div>
+          <li className="flex justify-end px-4 pb-2">
+            <Button inline clear small onClick={() => { setSearchOpen(false); setSearch(''); }}>
+              {t('work.searchCancel')}
+            </Button>
+          </li>
+        </List>
+      )}
 
-      {/* Status filters */}
-      <div
-        role="group"
-        aria-label={t('tickets.filterAria')}
-        className="chip-row"
-        ref={chipRowRef}
-      >
-        {FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setChosenFilter(f.id)}
-            data-testid={filterTestId(f)}
-            aria-pressed={f.id === activeFilter.id}
-            style={{
-              flexShrink: 0, minHeight: 44, padding: '0 14px', fontSize: 12, fontFamily: 'var(--font-label)',
-              textTransform: 'uppercase', letterSpacing: '0.05em', cursor: 'pointer', borderRadius: 2,
-              border: `1px solid ${f.id === activeFilter.id ? 'var(--cyan)' : 'var(--border)'}`,
-              background: f.id === activeFilter.id ? 'rgba(61,232,255,0.1)' : 'transparent',
-              color: f.id === activeFilter.id ? 'var(--cyan)' : 'var(--ink-dim)',
-            }}
-          >
-            {t(f.labelKey)}
-          </button>
-        ))}
+      {roles.length > 1 && (
+        <div className="px-4 pt-3">
+          <Segmented strong rounded role="group" aria-label={t('work.switchRole')}>
+            {roles.map((id) => (
+              <SegmentedButton
+                key={id}
+                active={role === id}
+                aria-pressed={role === id}
+                onClick={() => setRole(id)}
+                className="!min-h-11"
+                data-testid={`work-role-${id}`}
+              >
+                {t(INBOXES[id].titleKey)}
+              </SegmentedButton>
+            ))}
+          </Segmented>
+        </div>
+      )}
+
+      {!online && (
+        <Block strong inset role="status" className="!my-3">
+          <p className="text-sm" style={{ color: 'var(--danger)' }}>{t('offline.listNotice')}</p>
+        </Block>
+      )}
+
+      <div className="chip-row" role="group" aria-label={t('work.filterAria')} ref={chipRowRef}>
+        <Chip
+          component="button"
+          outline={range === 'all'}
+          onClick={() => setRangeOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={t('work.rangeAria', { range: rangeLabel })}
+          className="!h-9 shrink-0"
+          colors={range !== 'all' ? SELECTED_CHIP : undefined}
+          data-testid="work-range"
+        >
+          {rangeLabel} <ChevronDown size={16} aria-hidden="true" className="ml-1" />
+        </Chip>
+        <span className="w-px shrink-0 self-stretch bg-black/15 dark:bg-white/15" aria-hidden="true" />
+        {inbox.chips.map((chip, i) => {
+          const on = chip.id === activeChip.id;
+          const count = countOf(i);
+          return (
+            <Chip
+              key={chip.id}
+              component="button"
+              outline={!on}
+              aria-pressed={on}
+              onClick={() => setChosen(chip.id)}
+              className="!h-9 shrink-0"
+              colors={on ? SELECTED_CHIP : undefined}
+              data-testid={filterTestId(chip)}
+            >
+              {t(chip.labelKey)}
+              {count !== null && <span className="num ml-1 opacity-80">{count}</span>}
+            </Chip>
+          );
+        })}
       </div>
 
       {isLoading && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div aria-busy="true" aria-label={t('tickets.loading')}>
           {[1, 2, 3].map((i) => (
-            <div key={i} className="glass-panel" style={{ padding: 16, height: 80, opacity: 0.3 }}>
-              <div style={{ fontSize: 12, color: 'var(--ink-dim)' }}>{t('tickets.loading')}</div>
+            <div key={i} className="mx-4 my-4 space-y-2">
+              <div className="skeleton h-5 w-3/4" />
+              <div className="skeleton h-4 w-1/2" />
             </div>
           ))}
         </div>
       )}
 
       {error && !isLoading && (
-        <div className="glass-panel" style={{ padding: 16, borderColor: 'rgba(239,68,68,0.4)' }}>
-          <p role="alert" style={{ color: 'var(--danger)', fontSize: 13, marginBottom: 10 }}>
+        <Block strong inset>
+          <p role="alert" className="mb-3 text-sm" style={{ color: 'var(--danger)' }}>
             {t('tickets.loadError', { message: (error as Error).message })}
           </p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            style={{
-              padding: '8px 14px', fontSize: 12, fontFamily: 'var(--font-label)',
-              textTransform: 'uppercase', letterSpacing: '0.06em', cursor: 'pointer',
-              border: '1px solid var(--cyan)', color: 'var(--cyan)', background: 'transparent', borderRadius: 2,
-            }}
-          >
-            {t('tickets.retry')}
-          </button>
-        </div>
+          <Button rounded large onClick={() => active.refetch()}>{t('tickets.retry')}</Button>
+        </Block>
       )}
 
       {!isLoading && !error && tickets.length === 0 && (
-        <div
-          style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            justifyContent: 'center', height: '50%', gap: 12,
-          }}
-        >
-          <div style={{ fontSize: 36, opacity: 0.3 }} aria-hidden="true">📋</div>
-          <p style={{ color: 'var(--ink-dim)', fontSize: 13, textAlign: 'center' }}>
+        <Block className="!mt-16 flex flex-col items-center gap-3 text-center">
+          {searching ? <SearchX size={40} aria-hidden="true" className="ink-muted" /> : <Inbox size={40} aria-hidden="true" className="ink-muted" />}
+          <p className="ink-muted">
             {searching
               ? t('tickets.emptySearch', { query: debouncedSearch.trim() })
-              : activeFilter.state
-                ? t('tickets.emptyToAccept')
-                : activeFilter.assignee
-                ? t('tickets.emptyMine')
-                : activeFilter.statuses
-                ? t('tickets.emptyFilter', { status: t(activeFilter.labelKey).toLowerCase() })
-                : t('tickets.empty')}
+              : range !== 'all'
+                ? t('work.emptyRange', { range: rangeLabel.toLowerCase() })
+                : activeChip.params.state === 'dispatch'
+                  ? t('tickets.emptyToAccept')
+                  : t('tickets.empty')}
           </p>
-        </div>
+          {searching ? (
+            <Button inline tonal onClick={() => setSearch('')}>{t('work.clearSearch')}</Button>
+          ) : range !== 'all' ? (
+            <Button inline tonal onClick={() => setRange('all')}>{t('work.showAllTime')}</Button>
+          ) : null}
+        </Block>
       )}
 
       {!isLoading && tickets.length > 0 && (
-        <ul style={{ display: 'flex', flexDirection: 'column', gap: 8, listStyle: 'none', margin: 0, padding: 0 }}>
-          {tickets.map((ticket: TicketListItem) => (
-            <li key={ticket.id}>
-              <Link
-                to="/tickets/$id"
-                params={{ id: ticket.ticket_uid }}
-                data-testid="ticket-card"
-                className="glass-panel"
-                style={{ padding: '14px', display: 'block', textDecoration: 'none', color: 'inherit' }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', flex: 1, marginRight: 8 }}>
-                    {ticket.title}
-                  </div>
-                  <Badge variant={STATUS_VARIANT[ticket.status] || 'default'}>
-                    {statusLabel(ticket.status, lang)}
-                  </Badge>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 12, color: 'var(--ink-faint)' }}>
-                  <span style={{ fontFamily: 'var(--font-label)', color: 'var(--cyan)' }}>
-                    {ticket.ticket_uid}
-                  </span>
-                  {ticket.location_desc && (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                      <MapPin size={11} />
-                      {ticket.location_desc}
-                    </span>
-                  )}
-                  {ticket.created_at && <span>{formatDateTime(ticket.created_at, lang)}</span>}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <List dividers className="!my-0">
+          {tickets.map((ticket) => {
+            return (
+              <ListItem
+                key={ticket.id}
+                link
+                chevronMaterial={false}
+                // Konsta types this as a tag name, but it renders any component.
+                linkComponent={Link as unknown as string}
+                linkProps={{ to: '/tickets/$id', params: { id: ticket.ticket_uid }, search: { as: role }, 'data-testid': 'ticket-card' }}
+                {...ticketRowParts({ ticket, now, t, lang })}
+              />
+            );
+          })}
+        </List>
       )}
+
+      <Actions opened={rangeOpen} onBackdropClick={() => setRangeOpen(false)}>
+        <ActionsGroup>
+          <ActionsLabel>{t('work.rangeLabel')}</ActionsLabel>
+          {TIME_RANGES.map((r) => (
+            <ActionsButton key={r.id} bold={range === r.id} onClick={() => { setRange(r.id); setRangeOpen(false); }}>
+              <span className="flex w-full items-center justify-between">
+                {t(r.labelKey)}
+                {range === r.id && <span className="text-sm text-primary">{t('work.selected')}</span>}
+              </span>
+            </ActionsButton>
+          ))}
+        </ActionsGroup>
+      </Actions>
     </div>
   );
 }
