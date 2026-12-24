@@ -26,6 +26,7 @@ import { MAX_NOTE_LENGTH, MAX_EVIDENCE_PHOTOS } from '../lib/help-api';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useGeolocation, formatFixAge } from '../hooks/useGeolocation';
 import { EvidenceImage } from './evidence-image';
+import { boxesFor } from '../lib/detection-box';
 import { ticketImageUrl } from '../lib/evidence-image';
 import { RoleSheet, DONE_NOTICE } from './role-sheet';
 import { CameraCard } from './camera-snapshot';
@@ -343,7 +344,7 @@ export function TicketDetailPage() {
           <Block strong inset>
             <div className="flex flex-wrap gap-2">
               {detail.image_urls.map((url, i) => (
-                <EvidenceImage key={url} url={ticketImageUrl(detail.ticket_uid, url, i)} />
+                <EvidenceImage key={url} url={ticketImageUrl(detail.ticket_uid, url, i)} boxes={boxesFor(detail.detection_boxes, url)} />
               ))}
             </div>
           </Block>

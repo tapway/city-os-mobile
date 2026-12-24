@@ -1,12 +1,21 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import type { DetectionBox } from '../lib/detection-box';
+import { BoxOverlay, useNaturalSize } from './boxed-photo';
 
 /**
  * A photo over the whole screen, inside the app. A new tab is no use here: an
  * installed app has no tabs, and a phone may not open a blob: address in one.
  */
-export function PhotoViewer({ src, alt, closeLabel, onClose }: { src: string; alt: string; closeLabel: string; onClose: () => void }) {
+export function PhotoViewer({ src, alt, closeLabel, boxes = [], onClose }: {
+  src: string;
+  alt: string;
+  closeLabel: string;
+  boxes?: DetectionBox[];
+  onClose: () => void;
+}) {
+  const { size, onLoad } = useNaturalSize();
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -30,7 +39,8 @@ export function PhotoViewer({ src, alt, closeLabel, onClose }: { src: string; al
       onClick={onClose}
       className="fixed inset-0 z-[1000] flex items-center justify-center bg-black"
     >
-      <img src={src} alt={alt} onClick={(e) => e.stopPropagation()} className="max-h-full max-w-full object-contain" />
+      <img src={src} alt={alt} onLoad={onLoad} onClick={(e) => e.stopPropagation()} className="max-h-full max-w-full object-contain" />
+      {size && <BoxOverlay boxes={boxes} size={size} fit="contain" />}
       <button
         ref={closeRef}
         type="button"

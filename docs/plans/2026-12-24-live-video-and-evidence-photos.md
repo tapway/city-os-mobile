@@ -18,7 +18,7 @@ Date: 24 Dec 2026. PR: #42, on top of #37.
 Both features are off until their setting is filled in.
 
 ## Not included
-- Boxes around detected objects. City Nexus holds the box (`boundingBox`, in picture pixels) for flood and pothole alerts, but City Help drops it when it makes the ticket. City Help must keep it first; then the app can draw it on the evidence photo.
+- Boxes around detected objects: see `2026-12-24-detection-box.md`.
 - Live video for tickets that hold a short camera code (such as `C177`) instead of the camera system's reference.
 - Raising the `cam-hls` limit of 8 cameras at once, shared with the web app.
 
