@@ -19,6 +19,27 @@ export function placeLabel(desc: string | null | undefined): string | null {
   return cleaned || null;
 }
 
+export interface Place {
+  camera: string | null;
+  road: string | null;
+  /** The road is that of the closest named camera, not the ticket's own. */
+  near: boolean;
+}
+
+/** "C026 · Jalan Gombak", or "ROL44 · Near Jalan Raja"; null when nothing is known. */
+export function placeTitle(place: Place | null | undefined, nearText: (road: string) => string): string | null {
+  if (!place) return null;
+  const road = place.road && (place.near ? nearText(place.road) : place.road);
+  return [place.camera, road].filter(Boolean).join(' · ') || null;
+}
+
+/** City Help's own location text, with the camera's code in front when the text does not have it. */
+export function helpPlace(ticket: { location_desc: string | null; camera_name?: string | null }): string | null {
+  const label = placeLabel(ticket.location_desc);
+  const code = ticket.camera_name;
+  return label && code && !label.includes(code) ? `${code} · ${label}` : label;
+}
+
 const AI_LINE = /^\s*Source:\s*\S+\s+Camera:\s*.*?\s+Detection:\s*(.+?)\s+Time:\s*(\S+)\s*$/i;
 
 /** What the AI saw and when, from the Nexus description line; null for any other description. */

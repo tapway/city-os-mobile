@@ -247,6 +247,8 @@ export const ms: Record<MessageKey, string> = {
   'detail.slaBreached': 'Dilanggar {when}',
   'detail.slaDue': 'Tarikh akhir {when}',
   'detail.location': 'Lokasi tiket',
+  'detail.nearRoad': 'Berhampiran {road}',
+  'detail.findingRoad': 'Mencari nama jalan…',
   'detail.openMaps': 'Buka dalam Peta',
   'detail.attachedImages': 'Foto Bukti',
   'detail.openPhoto': 'Buka Foto',

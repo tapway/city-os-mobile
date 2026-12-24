@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .account import router as account_router
 from .auth import router as auth_router
 from .media import close_image_client, router as media_router
+from .place import router as place_router
 from .proxy import close_http_client, router as proxy_router
 from .settings import settings
 from .uploads import router as uploads_router
@@ -37,6 +38,7 @@ app.include_router(account_router, prefix="/auth/account")
 # /api/uploads/* and /api/mobile/* are handled here rather than forwarded upstream.
 app.include_router(uploads_router)
 app.include_router(media_router)
+app.include_router(place_router)
 app.include_router(proxy_router, prefix="/api")
 
 

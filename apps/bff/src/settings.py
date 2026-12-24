@@ -90,6 +90,11 @@ class Settings(BaseSettings):
     # How long one Watch Live link works. cam-hls stops a stream after 10 minutes.
     live_link_seconds: int = 600
 
+    # --- Place names ----------------------------------------------------------
+    # City Nexus's camera list (Stellio), e.g. http://stellio:8080/ngsi-ld/v1. Gives AI
+    # tickets a camera code and road. Empty: such tickets show coordinates.
+    camera_directory_url: str = ""
+
     model_config = {"env_file": ".env", "extra": "allow"}
 
     # ---------------------------------------------------------------- helpers
