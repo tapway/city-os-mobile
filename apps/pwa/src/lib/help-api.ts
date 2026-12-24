@@ -6,6 +6,7 @@
  * the API is inconsistent about the `/v1` segment — tickets and incident types
  * live outside it while events and workflows live inside it.
  */
+import type { Place } from './ticket-text';
 import { ApiError, apiFetch, apiJson, apiUpload } from './api';
 import type { DetectionBoxes } from './detection-box';
 
@@ -50,6 +51,8 @@ export interface TicketDetail extends TicketListItem {
   /** Where the AI saw the problem. Missing on an older City Help. */
   detection_boxes?: DetectionBoxes | null;
   camera_id: string | null;
+  /** The camera's short code, such as "C026". Missing on an older City Help. */
+  camera_name?: string | null;
   video_url: string | null;
   reporter_name: string | null;
   reporter_contact: string | null;
@@ -439,6 +442,11 @@ export async function uploadImage(file: File, uid?: string): Promise<UploadResul
   form.append('file', file);
   if (uid) form.append('ticket_uid', uid);
   return apiUpload<UploadResult>('/api/uploads', form);
+}
+
+/** A camera code and road for a ticket whose own location text is not readable. */
+export async function getPlace(uid: string): Promise<Place> {
+  return apiJson(`/api/mobile/tickets/${encodeURIComponent(uid)}/place`);
 }
 
 /** Ask for a short-lived live video link for the ticket's camera. */

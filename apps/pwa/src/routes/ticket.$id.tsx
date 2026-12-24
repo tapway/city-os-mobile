@@ -30,7 +30,8 @@ import { boxesFor } from '../lib/detection-box';
 import { ticketImageUrl } from '../lib/evidence-image';
 import { RoleSheet, DONE_NOTICE } from './role-sheet';
 import { CameraCard } from './camera-snapshot';
-import { aiDetection, placeLabel } from '../lib/ticket-text';
+import { LocationRow } from './location-row';
+import { aiDetection } from '../lib/ticket-text';
 import { inboxRoles, type InboxRole } from '../lib/work-inbox';
 import { mainActions, type RoleActionId } from '../lib/role-actions';
 import { useLang } from '../i18n/react';
@@ -321,16 +322,7 @@ export function TicketDetailPage() {
           )}
           {/* Location */}
           {detail.lat !== null && detail.lng !== null && (
-            <ListItem
-              link
-              linkComponent="a"
-              linkProps={{ target: '_blank', rel: 'noreferrer', 'aria-label': `${t('detail.location')}: ${t('detail.openMaps')}` }}
-              href={`https://maps.google.com/?q=${detail.lat},${detail.lng}`}
-              media={<MapPin size={18} aria-hidden="true" style={{ color: 'var(--cyan)' }} />}
-              title={<span className="whitespace-normal [overflow-wrap:anywhere]">{placeLabel(detail.location_desc) || formatCoords(detail.lat, detail.lng)}</span>}
-              subtitle={t('detail.location')}
-              after={<span className="shrink-0 whitespace-nowrap">{t('detail.openMaps')}</span>}
-            />
+            <LocationRow ticket={detail} lat={detail.lat} lng={detail.lng} />
           )}
         </List>
       )}

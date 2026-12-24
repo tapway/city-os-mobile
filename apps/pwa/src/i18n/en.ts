@@ -254,6 +254,8 @@ export const en = {
   'detail.slaBreached': 'Breached {when}',
   'detail.slaDue': 'Due {when}',
   'detail.location': 'Ticket location',
+  'detail.nearRoad': 'Near {road}',
+  'detail.findingRoad': 'Finding the road name…',
   'detail.openMaps': 'Open in Maps',
   'detail.attachedImages': 'Evidence Photos',
   'detail.openPhoto': 'Open Photo',
