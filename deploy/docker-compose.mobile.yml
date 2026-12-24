@@ -51,6 +51,10 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-city-help}
       MINIO_REGION: ${MINIO_REGION:-us-east-1}
       MINIO_SECURE: ${MINIO_SECURE:-false}
+      # --- Camera pictures and live video (off when empty) --------------------
+      EVIDENCE_IMAGE_HOSTS: ${EVIDENCE_IMAGE_HOSTS:-}
+      EVIDENCE_IMAGE_VERIFY_TLS: ${EVIDENCE_IMAGE_VERIFY_TLS:-true}
+      LIVE_VIDEO_URL: ${LIVE_VIDEO_URL:-}
     # To join an existing docker network (e.g. City Help's "deploy_default") so
     # CITY_HELP_API_URL / KEYCLOAK_URL can use container names, add the override
     # file docker-compose.mobile.upstream.yml (reads UPSTREAM_NETWORK).

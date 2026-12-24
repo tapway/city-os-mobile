@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { evidenceSource, loadEvidenceImage } from '../src/lib/evidence-image';
+import { evidenceSource, loadEvidenceImage, ticketImageUrl } from '../src/lib/evidence-image';
 import { EvidenceThumbView } from '../src/routes/evidence-image';
 import { ApiError } from '../src/lib/api';
 import { en } from '../src/i18n/en';
@@ -25,6 +25,23 @@ describe('evidenceSource: which images need the signed-in fetch', () => {
     expect(evidenceSource('/api/uploads/mobile-attachments/T-1/a.png')).toBe('direct');
     expect(evidenceSource('https://cdn.example.com/a.png')).toBe('direct');
     expect(evidenceSource('data:image/png;base64,AAAA')).toBe('direct');
+  });
+});
+
+describe('ticketImageUrl: pictures on the camera network go through the BFF', () => {
+  it('sends the place in the ticket, not the address, and needs the signed-in fetch', () => {
+    for (const host of ['172.22.4.4', '172.22.4.4:443', '10.1.2.3', '192.168.0.9']) {
+      const url = ticketImageUrl('CH-2026-1', `https://${host}/ngx/proxy?i=abc`, 1);
+      expect(url, host).toBe('/api/mobile/tickets/CH-2026-1/images/1');
+      expect(evidenceSource(url)).toBe('authenticated');
+    }
+  });
+
+  it('leaves every other address alone', () => {
+    for (const url of [JIRA_URL, '/api/uploads/mobile-attachments/T-1/a.png', 'https://cdn.example.com/a.png',
+      'https://172.32.0.1/a.png', 'https://10.1.2.3.example.com/a.png']) {
+      expect(ticketImageUrl('CH-2026-1', url, 0)).toBe(url);
+    }
   });
 });
 
@@ -86,13 +103,14 @@ describe('loadEvidenceImage', () => {
 describe('EvidenceThumbView', () => {
   const t = (key: keyof typeof en) => en[key];
   const view = (state: Parameters<typeof EvidenceThumbView>[0]['state']) =>
-    renderToStaticMarkup(createElement(EvidenceThumbView, { state, alt: en['detail.evidenceAlt'], unavailable: en['detail.photoUnavailable'], retry: en['detail.photoRetry'], onRetry: () => {} }));
+    renderToStaticMarkup(createElement(EvidenceThumbView, { state, alt: en['detail.evidenceAlt'], openLabel: en['detail.openPhoto'], unavailable: en['detail.photoUnavailable'], retry: en['detail.photoRetry'], onRetry: () => {} }));
 
-  it('ready: a linked image carrying the alt text', () => {
+  it('ready: a button that opens the photo in the app, never a link to a new tab', () => {
     const html = view({ status: 'ready', src: 'blob:abc' });
     expect(html).toContain('<img');
     expect(html).toContain('src="blob:abc"');
-    expect(html).toContain('href="blob:abc"');
+    expect(html).not.toContain('<a ');
+    expect(html).toContain('aria-label="Open Photo"');
     expect(html).toContain(`alt="${t('detail.evidenceAlt')}"`);
   });
 
