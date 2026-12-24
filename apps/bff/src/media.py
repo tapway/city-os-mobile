@@ -32,6 +32,10 @@ LIVE_FILE = re.compile(r"^(stream\.m3u8|seg\d{1,20}\.ts)$")
 MAX_REDIRECTS = 3
 # The video service waits up to 12 s for a camera's first picture.
 LIVE_TIMEOUT_SECONDS = 20.0
+# City Help's answer for an H5player address. Slower than this and HLS is quicker.
+WS_LINK_SECONDS = 6.0
+LIVE_COOKIE = "live_video"
+WS_PATH = re.compile(r"^/wss/(?:@[0-9.]{7,15}/)?openUrl/[A-Za-z0-9_-]{1,512}(?:\?[^#\s\\]*)?$")
 
 # Signs live links. Made at start and never stored: a restart only means pressing
 # Watch Live again. The BFF runs as one process.
@@ -171,6 +175,11 @@ def make_live_token(ref: str, now: float | None = None) -> str:
     return f"{payload}.{_sign(payload)}"
 
 
+def live_seconds_left(token: str) -> float:
+    """How long a link still works; 0 when it is forged or too old."""
+    return max(0.0, int(token.split(".")[1]) - time.time()) if read_live_token(token) else 0.0
+
+
 def read_live_token(token: str) -> str | None:
     """The camera the link was made for, or None when it is forged or too old."""
     payload, _, signature = token.rpartition(".")
@@ -180,21 +189,48 @@ def read_live_token(token: str) -> str | None:
     return ref if time.time() < int(expires) else None
 
 
+async def _ws_path(ticket: dict, ref: str, request: Request) -> str | None:
+    """City Help's H5player address for the ticket's camera; None means use HLS."""
+    if not settings.media_ws_hosts_list or not isinstance(ticket.get("id"), int):
+        return None
+    try:
+        resp = await get_http_client().get(
+            f"{settings.city_help_api_url}/api/v1/events/{ticket['id']}/cameras/{ref}/live",
+            headers={"Authorization": request.headers["Authorization"]},
+            timeout=WS_LINK_SECONDS,
+        )
+        data = resp.json() if resp.status_code == 200 else {}
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("H5player address failed: %s", type(exc).__name__)
+        return None
+    url = data.get("url") if isinstance(data, dict) else None
+    return url if isinstance(url, str) and WS_PATH.match(url) else None
+
+
 @router.post("/tickets/{uid}/live")
-async def start_live(uid: str, request: Request):
-    """A short-lived link to the ticket camera's live video.
+async def start_live(uid: str, request: Request, response: Response):
+    """Two ways to watch the ticket's camera: H5player's socket, and HLS as the fallback.
 
     The player in the browser (always on iPhone) requests the video without our
-    Authorization header, so the link itself proves that access was checked.
+    Authorization header, so the links themselves prove that access was checked.
     """
     ticket = await _read_ticket(uid, request)
     ref = str(ticket.get("camera_id") or "")
-    if not settings.live_video_url or not CAMERA_REF.match(ref):
+    if not CAMERA_REF.match(ref):
         raise HTTPException(404, "Live video is not available for this ticket")
-    return {
-        "url": f"/api/mobile/live/{make_live_token(ref)}/stream.m3u8",
-        "expires_in": settings.live_link_seconds,
-    }
+    ws_url = await _ws_path(ticket, ref, request)
+    token = make_live_token(ref)
+    url = f"/api/mobile/live/{token}/stream.m3u8" if settings.live_video_url else None
+    if not ws_url and not url:
+        raise HTTPException(404, "Live video is not available for this ticket")
+    if ws_url:
+        # The player opens its sockets itself and cannot add a header, so a cookie shows
+        # the relay (live_ws.py) that this browser may watch.
+        response.set_cookie(
+            LIVE_COOKIE, token, max_age=settings.live_link_seconds,
+            httponly=True, secure=settings.cookie_secure, samesite="strict",
+        )
+    return {"ws_url": ws_url, "url": url, "expires_in": settings.live_link_seconds}
 
 
 @router.get("/live/{token}/{name}")

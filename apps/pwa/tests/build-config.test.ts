@@ -7,6 +7,7 @@ import { pwaOptions, apiProxy } from '../vite.shared';
 const EXPECTED_PROXY = {
   '/api': { target: 'http://127.0.0.1:8002', changeOrigin: true },
   '/auth': { target: 'http://127.0.0.1:8002', changeOrigin: true },
+  '^/(wss/|media($|\\?))': { target: 'http://127.0.0.1:8002', changeOrigin: true, ws: true },
 };
 
 describe('vite config: production build (M6)', () => {

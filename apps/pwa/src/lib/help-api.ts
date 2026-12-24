@@ -449,8 +449,16 @@ export async function getPlace(uid: string): Promise<Place> {
   return apiJson(`/api/mobile/tickets/${encodeURIComponent(uid)}/place`);
 }
 
+export interface LiveLink {
+  /** H5player's address, tried first. */
+  ws_url?: string | null;
+  /** HLS, the fallback. */
+  url: string | null;
+  expires_in: number;
+}
+
 /** Ask for a short-lived live video link for the ticket's camera. */
-export async function startLive(uid: string): Promise<{ url: string; expires_in: number }> {
+export async function startLive(uid: string): Promise<LiveLink> {
   return apiJson(`/api/mobile/tickets/${encodeURIComponent(uid)}/live`, { method: 'POST' });
 }
 
