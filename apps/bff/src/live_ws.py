@@ -89,7 +89,11 @@ async def _relay(ws: WebSocket, path: str) -> None:
     finally:
         _open -= 1
         if upstream is not None:
-            await upstream.close()
+            try:
+                await upstream.close()
+            finally:
+                # A cancelled relay cannot wait for a polite close: drop the connection.
+                upstream.transport.abort()
 
 
 @router.websocket("/wss/{path:path}")

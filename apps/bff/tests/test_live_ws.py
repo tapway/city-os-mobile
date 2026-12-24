@@ -31,7 +31,7 @@ def media():
 
     async def main():
         box["stop"] = asyncio.Event()
-        async with websockets.serve(talk, "127.0.0.1", 0, close_timeout=1) as server:
+        async with websockets.serve(talk, "127.0.0.1", 0) as server:
             box["port"] = server.sockets[0].getsockname()[1]
             ready.set()
             await box["stop"].wait()
@@ -146,4 +146,32 @@ async def test_a_browser_that_leaves_early_is_not_an_error(media, monkeypatch, f
         async def close(self, code=1000): raise RuntimeError("already closed")
 
     await live_ws._relay(Gone(), "media")
+    assert live_ws._open == 0
+
+
+async def test_a_cancelled_relay_drops_its_connection(monkeypatch):
+    monkeypatch.setattr(settings, "pwa_origins", ORIGIN)
+    dropped = []
+
+    class Upstream:
+        transport = type("T", (), {"abort": lambda self: dropped.append(True)})()
+        def __aiter__(self): return self
+        async def __anext__(self): await asyncio.sleep(60)
+        async def close(self): raise asyncio.CancelledError
+
+    class Watching:
+        headers = {"origin": ORIGIN}
+        cookies = {"live_video": media_module.make_live_token(REF)}
+        url = type("U", (), {"query": ""})
+        async def receive(self): await asyncio.sleep(60)
+        async def accept(self): pass
+
+    async def connect(*_): return Upstream()
+    monkeypatch.setattr(live_ws, "_connect", connect)
+    task = asyncio.create_task(live_ws._relay(Watching(), "media"))
+    await asyncio.sleep(0.05)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert dropped == [True]
     assert live_ws._open == 0
