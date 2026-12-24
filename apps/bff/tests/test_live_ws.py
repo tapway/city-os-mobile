@@ -7,9 +7,12 @@ import websockets
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from src import live_ws
+from src import live_ws, media as media_module
 from src.main import app
 from src.settings import settings
+
+REF = "0123456789abcdef0123456789abcdef"
+ORIGIN = "https://app.example"
 
 
 @pytest.fixture
@@ -46,12 +49,13 @@ def media():
 def client(media, monkeypatch):
     # Port 1 refuses: the first server is down, the second answers.
     monkeypatch.setattr(settings, "media_ws_hosts", f"127.0.0.1:1, 127.0.0.1:{media}")
-    return TestClient(app)
+    monkeypatch.setattr(settings, "pwa_origins", ORIGIN)
+    return TestClient(app, headers={"origin": ORIGIN}, cookies={"live_video": media_module.make_live_token(REF)})
 
 
 @pytest.mark.parametrize("asked, sent", [
     ("/wss/openUrl/tok_1?a=1&b=2", "/openUrl/tok_1?a=1&b=2"),
-    ("/wss/@172.22.4.19/openUrl/tok?a=1", "/openUrl/tok?a=1"),  # the named server is not used
+    ("/wss/@10.1.2.9/openUrl/tok?a=1", "/openUrl/tok?a=1"),  # the named server is not used
     ("/media?version=0.1", "/media?version=0.1"),
 ])
 def test_text_and_video_pass_both_ways_through_a_server_that_answers(client, asked, sent):
@@ -80,6 +84,37 @@ def test_only_stream_addresses_are_relayed(client, path):
     assert e.value.code == 1008
 
 
+@pytest.mark.parametrize("path", ["/media", "/wss/openUrl/tok"])
+@pytest.mark.parametrize("change", [
+    {"cookies": {}},
+    {"cookies": {"live_video": f"{REF}.9999999999.forged"}},
+    {"cookies": {"live_video": "junk"}},
+    {"cookies": {"live_video": media_module.make_live_token(REF, now=0)}},
+    {"origin": "https://evil.example"},
+    {"origin": ""},
+])
+def test_only_our_app_after_watch_live(client, monkeypatch, path, change):
+    async def never(*_):
+        raise AssertionError("the media server was asked")
+    monkeypatch.setattr(live_ws, "_connect", never)
+    if "cookies" in change:
+        client.cookies = change["cookies"]
+    with pytest.raises(WebSocketDisconnect) as e:
+        with client.websocket_connect(path, headers={"origin": change.get("origin", ORIGIN)}):
+            pass
+    assert e.value.code == 1008
+    assert live_ws._open == 0
+
+
+def test_the_video_ends_with_the_link(client, monkeypatch):
+    monkeypatch.setattr(live_ws, "live_seconds_left", lambda _: 0.2)
+    with client.websocket_connect("/media") as ws:
+        ws.receive_text()
+        with pytest.raises(WebSocketDisconnect):
+            ws.receive_text()
+    assert live_ws._open == 0
+
+
 def test_no_server_or_too_many_viewers(client, monkeypatch):
     monkeypatch.setattr(live_ws, "MAX_SOCKETS", 0)
     with pytest.raises(WebSocketDisconnect) as e, client.websocket_connect("/media"):
@@ -98,7 +133,11 @@ def test_no_server_or_too_many_viewers(client, monkeypatch):
 async def test_a_browser_that_leaves_early_is_not_an_error(media, monkeypatch, fails_at):
     monkeypatch.setattr(settings, "media_ws_hosts", f"127.0.0.1:{media}")
 
+    monkeypatch.setattr(settings, "pwa_origins", ORIGIN)
+
     class Gone:
+        headers = {"origin": ORIGIN}
+        cookies = {"live_video": media_module.make_live_token(REF)}
         url = type("U", (), {"query": ""})
         async def receive(self): return {"type": "websocket.disconnect"}
         async def send_text(self, _): pass

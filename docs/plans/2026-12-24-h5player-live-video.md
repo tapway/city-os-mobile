@@ -16,7 +16,9 @@ City Help plays camera video with Hikvision's H5player. The app plays HLS only, 
 5. iPhones have no MediaSource, so there the player decodes the video itself.
 
 ## Access
-The same as City Help: the token inside the address, made for one camera and a few minutes, opens the video. Only `openUrl/<token>` addresses are relayed, and only to the listed servers.
+- Watch Live reads the ticket with the caller's own token, then sets a signed cookie that lasts as long as the live link (10 minutes). Both sockets need that cookie and must come from our own app's address, and both close when the link ends.
+- The address also holds a token for one camera, which the media server checks. City Help relies on that token alone.
+- Only `openUrl/<token>` addresses and `/media` are relayed, and only to the listed servers.
 
 ## Not included
 Recorded video, and other cameras near the ticket.

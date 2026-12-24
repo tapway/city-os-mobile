@@ -34,6 +34,7 @@ MAX_REDIRECTS = 3
 LIVE_TIMEOUT_SECONDS = 20.0
 # City Help's answer for an H5player address. Slower than this and HLS is quicker.
 WS_LINK_SECONDS = 6.0
+LIVE_COOKIE = "live_video"
 WS_PATH = re.compile(r"^/wss/(?:@[0-9.]{7,15}/)?openUrl/[A-Za-z0-9_-]{1,512}(?:\?[^#\s\\]*)?$")
 
 # Signs live links. Made at start and never stored: a restart only means pressing
@@ -174,6 +175,11 @@ def make_live_token(ref: str, now: float | None = None) -> str:
     return f"{payload}.{_sign(payload)}"
 
 
+def live_seconds_left(token: str) -> float:
+    """How long a link still works; 0 when it is forged or too old."""
+    return max(0.0, int(token.split(".")[1]) - time.time()) if read_live_token(token) else 0.0
+
+
 def read_live_token(token: str) -> str | None:
     """The camera the link was made for, or None when it is forged or too old."""
     payload, _, signature = token.rpartition(".")
@@ -202,7 +208,7 @@ async def _ws_path(ticket: dict, ref: str, request: Request) -> str | None:
 
 
 @router.post("/tickets/{uid}/live")
-async def start_live(uid: str, request: Request):
+async def start_live(uid: str, request: Request, response: Response):
     """Two ways to watch the ticket's camera: H5player's socket, and HLS as the fallback.
 
     The player in the browser (always on iPhone) requests the video without our
@@ -213,9 +219,17 @@ async def start_live(uid: str, request: Request):
     if not CAMERA_REF.match(ref):
         raise HTTPException(404, "Live video is not available for this ticket")
     ws_url = await _ws_path(ticket, ref, request)
-    url = f"/api/mobile/live/{make_live_token(ref)}/stream.m3u8" if settings.live_video_url else None
+    token = make_live_token(ref)
+    url = f"/api/mobile/live/{token}/stream.m3u8" if settings.live_video_url else None
     if not ws_url and not url:
         raise HTTPException(404, "Live video is not available for this ticket")
+    if ws_url:
+        # The player opens its sockets itself and cannot add a header, so a cookie shows
+        # the relay (live_ws.py) that this browser may watch.
+        response.set_cookie(
+            LIVE_COOKIE, token, max_age=settings.live_link_seconds,
+            httponly=True, secure=settings.cookie_secure, samesite="strict",
+        )
     return {"ws_url": ws_url, "url": url, "expires_in": settings.live_link_seconds}
 
 

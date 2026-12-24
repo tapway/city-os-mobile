@@ -201,10 +201,14 @@ def ws_address(ref=REF, **response):
 @respx.mock
 def test_h5player_address_comes_from_city_help_with_hls_beside_it(client, h5):
     ticket(id=7, camera_id=REF)
-    path = "/wss/@172.22.4.19/openUrl/AbC123?token=x"
+    path = "/wss/@10.1.2.9/openUrl/AbC123?token=x"
     ask = ws_address(return_value=httpx.Response(200, json={"url": path, "protocol": "ws"}))
-    body = start(client).json()
+    resp = start(client)
+    body = resp.json()
     assert body["ws_url"] == path
+    cookie = resp.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=strict" in cookie and "max-age=600" in cookie
+    assert media.live_seconds_left(resp.cookies["live_video"]) > 590
     assert body["url"].endswith("/stream.m3u8")
     assert ask.calls[0].request.headers["authorization"] == "Bearer t"
     settings.live_video_url = ""
@@ -231,5 +235,6 @@ def test_without_a_good_h5player_address_hls_is_left(client, h5, answer):
 @respx.mock
 def test_h5player_is_off_when_not_configured(client):
     ticket(id=7, camera_id=REF)
-    assert start(client).json()["ws_url"] is None
+    resp = start(client)
+    assert resp.json()["ws_url"] is None and "set-cookie" not in resp.headers
     assert len(respx.calls) == 1  # City Help was not asked for an address
