@@ -1,3 +1,6 @@
+---
+issue: 43
+---
 # Live camera video and evidence photos in the app
 
 Date: 24 Dec 2026. PR: #42, on top of #37.
