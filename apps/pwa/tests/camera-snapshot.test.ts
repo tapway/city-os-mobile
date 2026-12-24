@@ -48,8 +48,10 @@ describe('camera snapshot card', () => {
     expect(html).toContain('src="data:image/jpeg;base64,AAA"');
     expect(html).toContain('alt="Camera snapshot"');
     expect(html).toContain('data-testid="camera-refresh"');
-    expect(html).toContain('Still image, taken at');
+    expect(html).toContain('Image taken at');
     expect(html).not.toContain('<video');
+    // Refresh sits above the picture, not under it
+    expect(html.indexOf('data-testid="camera-refresh"')).toBeLessThan(html.indexOf('<img'));
   });
 
   it('offers Watch Live only when the camera can be watched, also when the still failed', () => {
@@ -69,6 +71,7 @@ describe('camera snapshot card', () => {
     const html = render({ failed: true, src: null });
     expect(html).toContain('Camera offline. No snapshot right now.');
     expect(html).toContain('data-testid="camera-retry"');
+    expect(html).not.toContain('data-testid="camera-refresh"');
     expect(html).not.toContain('<img');
   });
 });

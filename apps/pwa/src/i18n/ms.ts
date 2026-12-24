@@ -205,7 +205,7 @@ export const ms: Record<MessageKey, string> = {
   'camera.offline': 'Kamera luar talian. Tiada gambar buat masa ini.',
   'camera.tryAgain': 'Cuba Lagi',
   'camera.refresh': 'Muat Semula',
-  'camera.takenAt': 'Gambar pegun, diambil pada {time}',
+  'camera.takenAt': 'Gambar diambil pada {time}',
   'camera.loading': 'Memuatkan gambar',
   'camera.alt': 'Gambar kamera',
   'camera.watchLive': 'Tonton Langsung',

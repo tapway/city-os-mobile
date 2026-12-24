@@ -211,7 +211,7 @@ export const en = {
   'camera.offline': 'Camera offline. No snapshot right now.',
   'camera.tryAgain': 'Try Again',
   'camera.refresh': 'Refresh',
-  'camera.takenAt': 'Still image, taken at {time}',
+  'camera.takenAt': 'Image taken at {time}',
   'camera.loading': 'Loading snapshot',
   'camera.alt': 'Camera snapshot',
   'camera.watchLive': 'Watch Live',

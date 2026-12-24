@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, Camera, Play, RefreshCw, Square } from 'lucide-react';
 import { Block, BlockTitle, Button } from 'konsta/react';
@@ -19,12 +19,16 @@ export function snapshotQuery(id: number) {
   };
 }
 
-function CameraTitle() {
+/** The section title, with room for a button on the right, above the picture's top right corner. */
+function CameraTitle({ action }: { action?: ReactNode }) {
   const { t } = useLang();
   return (
-    <BlockTitle className="flex items-center !justify-start gap-2">
-      <Camera size={18} aria-hidden="true" />
-      {t('camera.title')}
+    <BlockTitle className="flex items-center justify-between gap-2">
+      <span className="inline-flex items-center gap-2">
+        <Camera size={18} aria-hidden="true" />
+        {t('camera.title')}
+      </span>
+      {action}
     </BlockTitle>
   );
 }
@@ -47,11 +51,19 @@ interface ViewProps {
 export function CameraSnapshotView({ src, failed, busy, takenAt, onRefresh, onWatchLive, liveNotice }: ViewProps) {
   const { t } = useLang();
   const time = formatTime(takenAt);
+  const offline = failed && !busy; // the offline message has its own Try Again
   return (
     <>
-      <CameraTitle />
+      <CameraTitle
+        action={!offline && (
+          <Button inline tonal small rounded className="!h-11 shrink-0 gap-1 !px-4" onClick={onRefresh} disabled={busy} data-testid="camera-refresh">
+            <RefreshCw size={16} aria-hidden="true" />
+            {t('camera.refresh')}
+          </Button>
+        )}
+      />
       <Block strong inset className="!p-0 overflow-hidden" data-testid="camera-card">
-        {failed && !busy ? (
+        {offline ? (
           <div className="flex items-center justify-between gap-3 p-4">
             <span className="inline-flex items-center gap-2 text-sm" role="status">
               <AlertCircle size={18} aria-hidden="true" className="ink-bad shrink-0" />
@@ -75,13 +87,7 @@ export function CameraSnapshotView({ src, failed, busy, takenAt, onRefresh, onWa
                 </span>
               )}
             </div>
-            <div className="flex items-center justify-between gap-2 p-4">
-              <span className="text-sm ink-muted">{time ? t('camera.takenAt', { time }) : ''}</span>
-              <Button inline tonal small rounded className="!h-11 shrink-0 gap-1 !px-4" onClick={onRefresh} disabled={busy} data-testid="camera-refresh">
-                <RefreshCw size={16} aria-hidden="true" />
-                {t('camera.refresh')}
-              </Button>
-            </div>
+            <p className="p-4 text-sm ink-muted">{time ? t('camera.takenAt', { time }) : ''}</p>
           </>
         )}
         {(onWatchLive || liveNotice) && (
