@@ -29,6 +29,15 @@ function Form() {
   return null;
 }
 
+let setUser: (u: string | null) => void = () => undefined;
+/** The session's user arrives after the first render, as on a real page load. */
+function LateUserForm() {
+  const [user, set] = useState<string | null>(null);
+  setUser = set;
+  useDraftAutosave(user, true, typed, [typed.title]);
+  return null;
+}
+
 let root: Root;
 function mount() {
   root = createRoot(document.createElement('div'));
@@ -58,5 +67,14 @@ describe('useDraftAutosave', () => {
     act(() => root.unmount());
     await settle();
     expect(await loadDraft(USER)).toBeNull();
+  });
+
+  it('saves under the user who arrived after the first render', async () => {
+    root = createRoot(document.createElement('div'));
+    act(() => root.render(createElement(LateUserForm)));
+    act(() => setUser(USER));
+    act(() => root.unmount());
+    await settle();
+    expect((await loadDraft(USER))?.title).toBe(typed.title);
   });
 });
