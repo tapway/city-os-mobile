@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INBOXES, inboxQuery, inboxRoles } from '../src/lib/work-inbox';
+import { INBOXES, inboxQuery, inboxRoles, workInboxes } from '../src/lib/work-inbox';
 import { en } from '../src/i18n/en';
 import { ms } from '../src/i18n/ms';
 
@@ -62,5 +62,18 @@ describe('work-inbox: orders roles and builds each chip\'s query', () => {
         expect(ms[key], key).toBeTruthy();
       }
     }
+  });
+});
+
+describe('workInboxes: the same inbox choice for the Work tab and the ticket screen (#51)', () => {
+  it('gives Operator to an account that may take in tickets but holds no inbox role', () => {
+    expect(workInboxes(['help:tickets:read', 'help:tickets:write'])).toEqual(['operator']);
+  });
+  it('gives Supervisor to an account with neither an inbox role nor intake', () => {
+    expect(workInboxes(['help:tickets:read'])).toEqual(['supervisor']);
+    expect(workInboxes(undefined)).toEqual(['supervisor']);
+  });
+  it('keeps the role inboxes when the account holds any', () => {
+    expect(workInboxes(['handling_staff', 'help:tickets:write'])).toEqual(['engineer']);
   });
 });
