@@ -29,7 +29,7 @@ import { EvidenceImage } from './evidence-image';
 import { RoleSheet, DONE_NOTICE } from './role-sheet';
 import { CameraCard } from './camera-snapshot';
 import { aiDetection, placeLabel } from '../lib/ticket-text';
-import { inboxRoles, type InboxRole } from '../lib/work-inbox';
+import { workInboxes, type InboxRole } from '../lib/work-inbox';
 import { mainActions, type RoleActionId } from '../lib/role-actions';
 import { useLang } from '../i18n/react';
 import { statusLabel, stateLabel, eventLabel, anyStateLabel, sourceLabel } from '../i18n/labels';
@@ -67,12 +67,12 @@ export function TicketDetailPage() {
   const [formError, setFormError] = useState<Msg | null>(null);
   const [notice, setNotice] = useState<Msg | null>(null);
   const [sheet, setSheet] = useState<RoleActionId | null>(null);
-  // The inbox the ticket was opened from (`?as=`), else the user's first; null = none of the five roles.
+  // The inbox the ticket was opened from (`?as=`), else the user's first, chosen as the Work tab does.
   const { as } = useSearch({ strict: false }) as { as?: string };
-  const myInboxes = inboxRoles(getSessionUser()?.roles);
-  const inbox: InboxRole | null = myInboxes.find((r) => r === as) ?? myInboxes[0] ?? null;
-  // Engineers, and users without an inbox role (as before), get the field update form.
-  const fieldForm = inbox === 'engineer' || inbox === null;
+  const myInboxes = workInboxes(getSessionUser()?.roles);
+  const inbox: InboxRole = myInboxes.find((r) => r === as) ?? myInboxes[0]!;
+  // Engineers get the field update form.
+  const fieldForm = inbox === 'engineer';
 
   const { data: ticket, isLoading, error } = useQuery({
     queryKey: ['ticket', ticketUid],
@@ -255,7 +255,7 @@ export function TicketDetailPage() {
   const locked = detail.is_locked === true;
   // A locked ticket accepts no field updates (the server would 409 every one).
   const buttons = locked || !fieldForm ? [] : actionButtons(detail.available_actions);
-  const roleActions = locked || fieldForm || !inbox ? [] : mainActions(inbox, detail).flatMap((a) => (a.kind === 'role' ? [a] : []));
+  const roleActions = locked || fieldForm ? [] : mainActions(inbox, detail).flatMap((a) => (a.kind === 'role' ? [a] : []));
   const deviceState = { online, gpsFresh: geo.isFresh, photos: images.length };
   const blockedReasons = buttons.flatMap((b) => {
     const missing = missingRequirements(b, deviceState);

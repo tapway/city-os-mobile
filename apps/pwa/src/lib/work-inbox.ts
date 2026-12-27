@@ -1,5 +1,6 @@
 import type { MessageKey } from '../i18n/en';
 import type { ListTicketsParams } from './help-api';
+import { canCreateTickets } from './permissions';
 
 /** One inbox per City Help role the phone serves. */
 export type InboxRole = 'engineer' | 'dispatcher' | 'reviewer' | 'supervisor' | 'operator';
@@ -82,6 +83,15 @@ export const INBOXES: Record<InboxRole, Inbox> = {
 /** The inboxes a user can open, in the fixed order. Roles without an inbox are ignored. */
 export function inboxRoles(roles: readonly string[] | undefined): InboxRole[] {
   return ORDER.filter((r) => roles?.includes(INBOXES[r].role));
+}
+
+/**
+ * The inboxes the Work tab and the ticket screen use. Without any of the five roles, an account that
+ * may take in tickets gets Operator, others get Supervisor; the server decides what they may read.
+ */
+export function workInboxes(roles: readonly string[] | undefined): InboxRole[] {
+  const found = inboxRoles(roles);
+  return found.length ? found : [canCreateTickets(roles) ? 'operator' : 'supervisor'];
 }
 
 /** List parameters for a chip; an unknown chip id falls back to the inbox's first chip. */
