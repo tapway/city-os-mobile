@@ -22,6 +22,6 @@ date: 2026-12-18
 
 **Acceptance:**
 - [ ] A forged first entry does not give a new bucket
-- [ ] `TRUSTED_PROXY_HOPS` sets how many entries from the right are trusted; 0 ignores the header
-- [ ] A header shorter than the proxy count falls back to the socket address
+- [ ] `TRUSTED_PROXY_HOPS` sets how many entries from the right are trusted; with 0 no header is trusted
+- [ ] A header that cannot be trusted (0, or shorter than the proxy count) is counted in one shared bucket
 - [ ] The documented single-proxy setups keep working with the default

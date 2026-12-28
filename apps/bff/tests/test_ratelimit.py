@@ -99,13 +99,13 @@ async def test_no_trusted_proxy_ignores_the_header_entirely():
 
 
 @pytest.mark.asyncio
-async def test_a_header_shorter_than_the_proxy_count_falls_back_to_the_socket():
+async def test_a_header_shorter_than_the_proxy_count_uses_the_shared_untrusted_header_bucket():
     dep = rate_limit("unit7", limit=1, window_seconds=60)
     settings.trusted_proxy_hops = 3
     try:
         await dep(FakeRequest("10.0.0.1", forwarded="198.51.100.1"))
         with pytest.raises(HTTPException):
-            await dep(FakeRequest("10.0.0.1", forwarded="198.51.100.2"))
+            await dep(FakeRequest("10.0.0.2", forwarded="198.51.100.2"))
     finally:
         settings.trusted_proxy_hops = 1
 

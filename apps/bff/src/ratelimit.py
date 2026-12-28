@@ -49,6 +49,7 @@ def _client_key(request: Request, bucket: str) -> str:
         ip = request.client.host if request.client else "unknown"
     return f"{bucket}:{ip}"
 
+
 def rate_limit(bucket: str, limit: int, window_seconds: int):
     """Build a dependency that allows `limit` requests per `window_seconds`."""
 
