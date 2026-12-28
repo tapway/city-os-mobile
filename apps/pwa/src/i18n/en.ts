@@ -393,6 +393,7 @@ export const en = {
   'source.MAJ': 'MAJ (My Aduan Johor)',
   'source.JIRA': 'Jira',
   'source.API': 'API',
+  'source.SENSOR': 'Sensor',
   'group.TRF': 'Traffic',
   'group.INF': 'Infrastructure',
   'group.TL': 'Infrastructure',

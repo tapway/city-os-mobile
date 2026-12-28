@@ -28,3 +28,12 @@ describe('aiDetection', () => {
     expect(aiDetection(null)).toBeNull();
   });
 });
+
+describe('aiDetection without a camera name (#53)', () => {
+  it('reads the line when City Help leaves out the Camera part', () => {
+    expect(aiDetection('Source: kl_nexus Detection: flood Time: 2026-12-28T03:15:00+00:00')).toEqual({
+      what: 'flood',
+      at: '2026-12-28T03:15:00+00:00',
+    });
+  });
+});

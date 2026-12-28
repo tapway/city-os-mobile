@@ -19,7 +19,8 @@ export function placeLabel(desc: string | null | undefined): string | null {
   return cleaned || null;
 }
 
-const AI_LINE = /^\s*Source:\s*\S+\s+Camera:\s*.*?\s+Detection:\s*(.+?)\s+Time:\s*(\S+)\s*$/i;
+// The Camera part is left out when City Help has no name for the camera (#53).
+const AI_LINE = /^\s*Source:\s*\S+\s+(?:Camera:\s*.*?\s+)?Detection:\s*(.+?)\s+Time:\s*(\S+)\s*$/i;
 
 /** What the AI saw and when, from the Nexus description line; null for any other description. */
 export function aiDetection(description: string | null | undefined): { what: string; at: string } | null {
