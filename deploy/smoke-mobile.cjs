@@ -9,6 +9,7 @@
 // is one line at 360x800 and the service worker registers, and takes a
 // screenshot. It clicks NO action button and writes nothing. The password is
 // read from the file (a line of the form "password: ...") and never printed.
+// Use an account without an authenticator code: the script skips the code page.
 const fs = require('fs');
 const { chromium } = require(process.cwd() + '/node_modules/@playwright/test');
 
@@ -37,6 +38,8 @@ const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ?
     await page.fill('#login-username', user);
     await page.fill('#login-password', password);
     await page.locator('form button[type="submit"]').click();
+    // Next opens the code page (issue #26); the smoke account has no authenticator code.
+    await page.getByTestId('login-no-code').click();
     await page.waitForURL(/\/tickets/, { timeout: 30000 });
     await page.waitForLoadState('networkidle');
     check('signed in, on /tickets', true);

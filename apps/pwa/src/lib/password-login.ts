@@ -78,31 +78,39 @@ export async function submitPasswordLogin(username: string, password: string, ot
 /*
  * Remembered usernames (issue #26): whether a username signed in with a code
  * last time on this phone. Only the lower-cased username and a yes or no are
- * stored, never the code or the password.
+ * stored, never the code or the password. Phones are shared, so only the last
+ * few usernames are kept, newest first. A list, not an object: an object would
+ * put all-digit usernames first and lose the order.
  */
 const CODE_PREF_KEY = 'cityos.login.usesCode';
+const MAX_REMEMBERED = 5;
 
-function readPrefs(): Record<string, boolean> {
+type CodePref = [username: string, usesCode: boolean];
+
+function readPrefs(): CodePref[] {
   try {
-    const raw = globalThis.localStorage?.getItem(CODE_PREF_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
+    const parsed: unknown = JSON.parse(globalThis.localStorage?.getItem(CODE_PREF_KEY) ?? '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (e): e is CodePref => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'boolean',
+    );
   } catch {
-    return {};
+    return [];
   }
 }
 
 /** true = uses a code, false = does not, null = not known on this phone. */
 export function codePreference(username: string): boolean | null {
-  const v = readPrefs()[username.trim().toLowerCase()];
-  return typeof v === 'boolean' ? v : null;
+  const name = username.trim().toLowerCase();
+  return readPrefs().find(([u]) => u === name)?.[1] ?? null;
 }
 
 export function rememberCodePreference(username: string, usesCode: boolean): void {
   try {
-    const prefs = readPrefs();
-    prefs[username.trim().toLowerCase()] = usesCode;
-    globalThis.localStorage?.setItem(CODE_PREF_KEY, JSON.stringify(prefs));
+    const name = username.trim().toLowerCase();
+    const others = readPrefs().filter(([u]) => u !== name);
+    const prefs: CodePref[] = [[name, usesCode], ...others];
+    globalThis.localStorage?.setItem(CODE_PREF_KEY, JSON.stringify(prefs.slice(0, MAX_REMEMBERED)));
   } catch {
     // Private mode or full storage: the user just sees the full flow next time.
   }

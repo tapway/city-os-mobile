@@ -58,18 +58,45 @@ describe('submitPasswordLogin sends the code', () => {
 describe('remembered usernames', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('stores only the lower-cased username and a yes or no', () => {
-    const data = new Map<string, string>();
+  function stubStorage(initial?: string) {
+    const data = new Map<string, string>(initial ? [['cityos.login.usesCode', initial]] : []);
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => data.get(k) ?? null,
       setItem: (k: string, v: string) => void data.set(k, v),
     });
+    return data;
+  }
+
+  it('stores only the lower-cased username and a yes or no', () => {
+    const data = stubStorage();
     expect(codePreference('Ops_User')).toBeNull();
     rememberCodePreference('Ops_User', true);
     rememberCodePreference('field1', false);
     expect(codePreference('ops_user')).toBe(true);
     expect(codePreference('FIELD1')).toBe(false);
-    expect(JSON.parse([...data.values()][0]!)).toEqual({ ops_user: true, field1: false });
+    expect(JSON.parse([...data.values()][0]!)).toEqual([
+      ['field1', false],
+      ['ops_user', true],
+    ]);
+  });
+
+  it('keeps only the last 5 usernames on a shared phone, also when they are all digits', () => {
+    const data = stubStorage();
+    for (const u of ['900', 'a', 'b', 'c', '100']) rememberCodePreference(u, true);
+    rememberCodePreference('900', false); // signs in again: now the newest
+    rememberCodePreference('d', true);
+    expect(JSON.parse([...data.values()][0]!).map(([u]: [string]) => u)).toEqual(['d', '900', '100', 'c', 'b']);
+    expect(codePreference('a')).toBeNull();
+    expect(codePreference('900')).toBe(false);
+  });
+
+  it('ignores stored values it cannot read, and replaces the earlier uncapped format', () => {
+    const data = stubStorage('{"old1":true,"old2":false}');
+    expect(codePreference('old1')).toBeNull();
+    rememberCodePreference('u', true);
+    expect(JSON.parse([...data.values()][0]!)).toEqual([['u', true]]);
+    stubStorage('not json');
+    expect(codePreference('u')).toBeNull();
   });
 
   it('works without storage (private mode)', () => {
