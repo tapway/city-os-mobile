@@ -41,6 +41,28 @@ afterEach(() => {
   host.remove();
 });
 
+describe('opening a photo', () => {
+  const button = (id: string) => document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+
+  it('opens full screen in the app, and Close or Escape returns to the thumbnail', async () => {
+    await mount(URL_A, async () => png());
+    const thumb = button('evidence-open')!;
+    thumb.focus();
+    act(() => thumb.click());
+    const viewer = document.querySelector('[data-testid="photo-viewer"]')!;
+    expect(viewer.querySelector('img')?.getAttribute('src')).toBe('blob:1');
+    expect(document.activeElement).toBe(button('photo-viewer-close'));
+
+    act(() => button('photo-viewer-close')!.click());
+    expect(button('photo-viewer-close')).toBeNull();
+    expect(document.activeElement).toBe(thumb);
+
+    act(() => thumb.click());
+    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    expect(button('photo-viewer-close')).toBeNull();
+  });
+});
+
 describe('EvidenceImage lifecycle (rendered)', () => {
   it('shows the fetched photo, and revokes its blob URL on unmount', async () => {
     await mount(URL_A, async () => png());

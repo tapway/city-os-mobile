@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { defaultEvidenceDeps, evidenceSource, loadEvidenceImage, type EvidenceImageDeps } from '../lib/evidence-image';
 import { storageUrl } from '../lib/help-api';
 import { useLang } from '../i18n/react';
+import { PhotoViewer } from './photo-viewer';
 
 export type EvidenceThumbState =
   | { status: 'loading' }
@@ -15,20 +16,22 @@ const BOX_STYLE = {
 
 /** One evidence thumbnail: the photo, a loading box, or a tap-to-retry "Photo not available" box. */
 export function EvidenceThumbView({
-  state, alt, unavailable, retry, onRetry, onError,
+  state, alt, openLabel, unavailable, retry, onRetry, onOpen, onError,
 }: {
   state: EvidenceThumbState;
   alt: string;
+  openLabel: string;
   unavailable: string;
   retry: string;
   onRetry: () => void;
+  onOpen?: () => void;
   onError?: () => void;
 }) {
   if (state.status === 'ready') {
     return (
-      <a href={state.src} target="_blank" rel="noreferrer">
+      <button type="button" aria-label={openLabel} aria-haspopup="dialog" onClick={onOpen} data-testid="evidence-open" className="cursor-pointer">
         <img src={state.src} alt={alt} onError={onError} style={{ ...BOX_STYLE, objectFit: 'cover', display: 'block' }} />
-      </a>
+      </button>
     );
   }
   if (state.status === 'loading') {
@@ -62,6 +65,8 @@ export function EvidenceImage({ url, deps = defaultEvidenceDeps }: { url: string
   const { t } = useLang();
   const [state, setState] = useState<EvidenceThumbState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,13 +103,20 @@ export function EvidenceImage({ url, deps = defaultEvidenceDeps }: { url: string
   }, [retryable]);
 
   return (
-    <EvidenceThumbView
-      state={state}
-      alt={t('detail.evidenceAlt')}
-      unavailable={t('detail.photoUnavailable')}
-      retry={t('detail.photoRetry')}
-      onRetry={() => setAttempt((n) => n + 1)}
-      onError={() => setState({ status: 'unavailable', retryable: false })}
-    />
+    <>
+      <EvidenceThumbView
+        state={state}
+        alt={t('detail.evidenceAlt')}
+        openLabel={t('detail.openPhoto')}
+        unavailable={t('detail.photoUnavailable')}
+        retry={t('detail.photoRetry')}
+        onRetry={() => setAttempt((n) => n + 1)}
+        onOpen={() => setOpen(true)}
+        onError={() => setState({ status: 'unavailable', retryable: false })}
+      />
+      {open && state.status === 'ready' && (
+        <PhotoViewer src={state.src} alt={t('detail.evidenceAlt')} closeLabel={t('detail.closePhoto')} onClose={close} />
+      )}
+    </>
   );
 }

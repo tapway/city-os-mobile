@@ -23,6 +23,8 @@ export const pwaOptions: Partial<VitePWAOptions> = {
       maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       // .mjs: the MapLibre worker, so the Map tab opens offline too.
       globPatterns: ['**/*.{js,mjs,css,html}'],
+      // Live video needs a network anyway: download its player only on Watch Live.
+      globIgnores: ['**/hls.light-*.js'],
     },
     manifest: {
       name: 'City OS Operations',

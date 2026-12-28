@@ -14,8 +14,23 @@ import { storageUrl } from './help-api';
 
 export type EvidenceSource = 'authenticated' | 'direct';
 
-/** Paths the City Help API only serves with a bearer token. */
-const AUTHENTICATED_PREFIX = '/api/storage/';
+/** Paths only served with a bearer token: City Help's store, and pictures the BFF fetches for us. */
+const AUTHENTICATED_PREFIXES = ['/api/storage/', '/api/mobile/'];
+
+/** Addresses on a private network (10/8, 172.16/12, 192.168/16), which a phone cannot reach. */
+const PRIVATE_HOST = /^https?:\/\/(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+([:/?]|$)/i;
+
+/**
+ * Where to load a ticket's picture from.
+ *
+ * An AI ticket's picture address is on the camera system's own network, so the
+ * BFF fetches it. We send the picture's place in the ticket, never its address.
+ */
+export function ticketImageUrl(ticketUid: string, imageUrl: string, index: number): string {
+  return PRIVATE_HOST.test(imageUrl)
+    ? `/api/mobile/tickets/${encodeURIComponent(ticketUid)}/images/${index}`
+    : imageUrl;
+}
 
 /**
  * How a stored image URL has to be loaded.
@@ -24,7 +39,8 @@ const AUTHENTICATED_PREFIX = '/api/storage/';
  * requirement, so <img> can load them directly.
  */
 export function evidenceSource(imageUrl: string): EvidenceSource {
-  return storageUrl(imageUrl).startsWith(AUTHENTICATED_PREFIX) ? 'authenticated' : 'direct';
+  const url = storageUrl(imageUrl);
+  return AUTHENTICATED_PREFIXES.some((p) => url.startsWith(p)) ? 'authenticated' : 'direct';
 }
 
 export interface EvidenceImageDeps {
