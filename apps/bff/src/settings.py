@@ -61,6 +61,11 @@ class Settings(BaseSettings):
     # signing in and uploading photos actually produces. Lower them only with
     # that sharing in mind; `rate_limit_login_per_minute` in particular is a
     # field-blocking failure when it is hit (an officer cannot sign in at all).
+    # How many proxies in front of the BFF append to X-Forwarded-For (the caller is
+    # counted from the right). A proxy that only passes the header on, as the bundled
+    # nginx does, does not count. 0 trusts no header: every caller that sends one
+    # shares a bucket, and behind the bundled nginx that is all of them.
+    trusted_proxy_hops: int = 1
     rate_limit_login_per_minute: int = 30
     rate_limit_refresh_per_minute: int = 300
     rate_limit_upload_per_minute: int = 120
