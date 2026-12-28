@@ -7,7 +7,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listNotifications } from '../lib/notifications-api';
-import { getAccessToken } from '../lib/auth';
+import { getAccessToken, getSessionUser } from '../lib/auth';
+import { unreadActionCount } from '../lib/alert-reads';
 
 const POLL_MS = 60_000;
 
@@ -24,8 +25,11 @@ export function useUnreadAlerts(enabled = true): { unread: number; refresh: () =
 
   const refresh = useCallback(() => {
     if (!getAccessToken()) return;
-    listNotifications({ limit: 1 })
-      .then((page) => setUnread(page.unread_count ?? 0))
+    // Counted on the phone: action alerts this officer has not read here.
+    // City Help's unread_count also counts outcome alerts, and a colleague's
+    // read clears a shared team row for everyone.
+    listNotifications({ limit: 50 })
+      .then((page) => setUnread(unreadActionCount(getSessionUser()?.username, page.items)))
       .catch(() => {
         // A failed poll leaves the last known count; the next tick retries.
       });

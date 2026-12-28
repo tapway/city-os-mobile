@@ -1,11 +1,15 @@
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { ChevronDown, Inbox, Search, SearchX } from 'lucide-react';
 import {
-  Actions, ActionsButton, ActionsGroup, ActionsLabel, Block, Button, Chip, List, ListInput, ListItem, Segmented, SegmentedButton,
+  Actions, ActionsButton, ActionsGroup, ActionsLabel, Block, Button, Chip, List, ListInput, ListItem, Segmented, SegmentedButton, Toast,
 } from 'konsta/react';
-import { listTickets, MAX_QUERY_LENGTH, clampChars, type TicketListItem } from '../lib/help-api';
+import { listTickets, MAX_QUERY_LENGTH, clampChars, verifyTicket, type TicketListItem } from '../lib/help-api';
+import { VERIFY_HOLD_MS, createPendingVerify, type VerifyAction } from '../lib/pending-verify';
+import { VerifyRow, canVerifySwipe } from './verify-row';
+import { UndoRing } from './undo-ring';
+import { ticketRowParts } from './ticket-row';
 import { getAccessToken, getSessionUser } from '../lib/auth';
 import { filterTestId, resolveDefaultView, type DefaultView } from '../lib/ticket-filters';
 import { INBOXES, workInboxes, type InboxRole } from '../lib/work-inbox';
@@ -14,8 +18,6 @@ import { TIME_RANGES, inRange, type TimeRange } from '../lib/time-range';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useLang } from '../i18n/react';
-import { ticketRowParts } from './ticket-row';
-
 
 const SELECTED_CHIP = {
   fillBgMaterial: 'bg-md-light-secondary-container dark:bg-md-dark-secondary-container',
@@ -44,7 +46,10 @@ export function TicketsPage() {
 function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole[]; setRole: (r: InboxRole) => void }) {
   const { t, lang } = useLang();
   const online = useOnlineStatus();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const inbox = INBOXES[role];
+  const verify = useVerifySwipes(() => void queryClient.invalidateQueries({ queryKey: ['tickets'] }));
   const sessionRoles = getSessionUser()?.roles;
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -87,7 +92,7 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
     if (!data) return null;
     return range === 'all' ? data.total : data.items.filter(inWindow).length;
   };
-  const tickets = (active.data?.items ?? []).filter(inWindow);
+  const tickets = (active.data?.items ?? []).filter((tk) => inWindow(tk) && !verify.hidden.has(tk.ticket_uid));
   const isLoading = active.isLoading || probing;
   const error = active.error;
   const searching = debouncedSearch.trim().length > 0;
@@ -167,6 +172,7 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
       {!online && (
         <Block strong inset role="status" className="!my-3">
           <p className="text-sm" style={{ color: 'var(--danger)' }}>{t('offline.listNotice')}</p>
+          {role === 'operator' && <p className="mt-1 text-sm" style={{ color: 'var(--danger)' }}>{t('verify.offline')}</p>}
         </Block>
       )}
 
@@ -248,6 +254,18 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
       {!isLoading && tickets.length > 0 && (
         <List dividers className="!my-0">
           {tickets.map((ticket) => {
+            if (canVerifySwipe(role, ticket)) {
+              return (
+                <VerifyRow
+                  key={ticket.id}
+                  ticket={ticket}
+                  now={now}
+                  online={online}
+                  onOpen={() => void navigate({ to: '/tickets/$id', params: { id: ticket.ticket_uid }, search: { as: role } })}
+                  onSwipe={(side) => verify.swipe(ticket.ticket_uid, side === 'right' ? 'confirm' : 'void')}
+                />
+              );
+            }
             return (
               <ListItem
                 key={ticket.id}
@@ -262,6 +280,23 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
           })}
         </List>
       )}
+
+      <Toast
+        opened={!!verify.toast}
+        className="verify-toast"
+        button={verify.toast === 'held' ? (
+          <span className="flex items-center gap-1">
+            <Button clear inline small data-testid="verify-undo" onClick={verify.undo}>{t('verify.undo')}</Button>
+            <UndoRing key={verify.swipes} ms={VERIFY_HOLD_MS} />
+          </span>
+        ) : undefined}
+      >
+        <span role="status">
+          {verify.toast === 'failed'
+            ? t('verify.failed')
+            : verify.lastAction === 'confirm' ? t('verify.confirmed') : t('verify.voided')}
+        </span>
+      </Toast>
 
       <Actions opened={rangeOpen} onBackdropClick={() => setRangeOpen(false)}>
         <ActionsGroup>
@@ -278,4 +313,76 @@ function WorkInbox({ role, roles, setRole }: { role: InboxRole; roles: InboxRole
       </Actions>
     </div>
   );
+}
+
+/**
+ * Operator verify swipes: the row hides at once, the action is held 5 s for
+ * Undo, then sent. Undo reverses every swipe still held. A failed send brings
+ * the row back. Leaving the screen, or the app going to the background, sends
+ * whatever is still held.
+ */
+function useVerifySwipes(onSent: () => void) {
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const [held, setHeld] = useState(0);
+  const [lastAction, setLastAction] = useState<VerifyAction>('confirm');
+  const [failed, setFailed] = useState(false);
+  const [swipes, setSwipes] = useState(0);
+  const onSentRef = useRef(onSent);
+  onSentRef.current = onSent;
+
+  const show = (uids: string[], hide: boolean) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      for (const uid of uids) if (hide) next.add(uid); else next.delete(uid);
+      return next;
+    });
+
+  const [pending] = useState(() =>
+    createPendingVerify({
+      send: verifyTicket,
+      onChange: setHeld,
+      onDone: () => onSentRef.current(),
+      onError: (uid) => {
+        show([uid], false);
+        setFailed(true);
+      },
+    }),
+  );
+
+  useEffect(() => {
+    const onHidden = () => { if (document.visibilityState === 'hidden') pending.flush(); };
+    const onPageHide = () => pending.flush();
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', onPageHide);
+      pending.flush();
+    };
+  }, [pending]);
+
+  useEffect(() => {
+    if (!failed) return;
+    const timer = window.setTimeout(() => setFailed(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [failed]);
+
+  return {
+    hidden,
+    /** Undo is offered only while something is still held, so it can never race a send. */
+    toast: held > 0 ? ('held' as const) : failed ? ('failed' as const) : null,
+    lastAction,
+    /** Counts swipes so the Undo ring restarts on each one. */
+    swipes,
+    swipe(uid: string, action: VerifyAction) {
+      show([uid], true);
+      setSwipes((n) => n + 1);
+      setLastAction(action);
+      setFailed(false);
+      pending.add(uid, action);
+    },
+    undo() {
+      show(pending.undoAll(), false);
+    },
+  };
 }

@@ -57,12 +57,13 @@ test('the bell shows the unread count and opens the list', async ({ page }) => {
   await stubAlerts(page);
   await stubPush(page, true);
   await page.goto(APP + '/tickets');
+  // Both are action alerts; the one a colleague read on City Help still counts for this officer.
   const count = page.getByTestId('alerts-bell-count');
-  await expect(count).toHaveText('1');
+  await expect(count).toHaveText('2');
   await page.getByTestId('alerts-bell').click();
   await expect(page).toHaveURL(/\/notifications$/);
   await expect(page.getByTestId('notifications-page')).toBeVisible();
-  await expect(page.getByTestId('alerts-unread')).toContainText('1');
+  await expect(page.getByTestId('alerts-unread')).toContainText('2');
 });
 
 test('the list renders the active language and marks an alert read on open', async ({ page }) => {
@@ -79,7 +80,8 @@ test('the list renders the active language and marks an alert read on open', asy
 
   await page.goto(APP + '/notifications');
   await expect(page.getByText('Ticket assigned to your department')).toBeVisible();
-  await page.getByTestId('notification-item-unread').click();
+  // The colleague-read alert is unread for this officer too; the newest action alert sorts first.
+  await page.getByTestId('notification-item-unread').first().click();
   await expect(page).toHaveURL(/\/tickets\/CH-2026-00011$/);
   expect(patched).toBe('PATCH');
 });

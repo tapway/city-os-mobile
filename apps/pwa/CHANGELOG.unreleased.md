@@ -23,3 +23,9 @@
 - **fix(pwa):** no tap ripple on segmented tabs
 - **chore(pwa):** drop the Tailscale host from the dev server's allowed hosts
 - **chore(pwa):** remove the unused Barlow Condensed font package
+
+### Alerts and verify swipe (#39)
+
+- **feat(pwa):** Alerts in Today and Earlier with action alerts first; the badge counts only your unread action alerts, read state is kept per officer, opening a ticket clears its alerts, and swiping an alert marks it read or unread
+- **feat(pwa):** Operators swipe AI detections in Verify: right to confirm, left to mark false positive, with the detection image and 5 seconds to Undo
+- **feat(pwa):** Operators get Confirm and Void buttons on an AI detection's ticket screen (#40)

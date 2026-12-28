@@ -12,7 +12,7 @@ import { actionButtons, offeredNames, type ActionButton } from './ticket-actions
 import { isOpen } from './time-range';
 import type { InboxRole } from './work-inbox';
 
-export type RoleActionId = 'assign' | 'reassign' | 'send_back' | 'approve' | 'nudge';
+export type RoleActionId = 'assign' | 'reassign' | 'send_back' | 'approve' | 'nudge' | 'void' | 'verify';
 
 export type RoleAction =
   | { kind: 'field'; button: ActionButton }
@@ -47,7 +47,12 @@ export function mainActions(inbox: InboxRole, t: TicketDetail): RoleAction[] {
     }
     case 'supervisor':
       return isOpen(t) && (t.assigned_to || t.department_id != null) ? [role('nudge', 'role.nudge')] : [];
-    case 'operator':
-      return [];
+    case 'operator': {
+      // The same verdict as the swipe on the Work row, for Operators who can't or won't swipe.
+      const out: RoleAction[] = [];
+      if (offered.has('void')) out.push(role('void', 'role.void', true));
+      if (offered.has('confirm')) out.push(role('verify', 'role.confirm'));
+      return out;
+    }
   }
 }
