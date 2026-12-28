@@ -110,6 +110,9 @@ def _storage():
         access_key=settings.minio_access_key,
         secret_key=settings.minio_secret_key,
         secure=settings.minio_secure,
+        # Given up front so the client never asks the bucket for its location, a
+        # bucket-level call the prefix-limited account is refused.
+        region=settings.minio_region,
     )
 
 
@@ -155,11 +158,11 @@ async def upload_evidence(
 
     try:
         client = _storage()
-        bucket = settings.minio_bucket
-        if not client.bucket_exists(bucket):
-            client.make_bucket(bucket)
+        # No bucket check or create: the account is limited to the uploads prefix
+        # (city-os-mobile#28), so bucket-level calls are refused. The bucket is made
+        # on the box, not here.
         client.put_object(
-            bucket,
+            settings.minio_bucket,
             key,
             io.BytesIO(data),
             length=len(data),

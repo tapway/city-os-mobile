@@ -175,14 +175,18 @@ class PasswordGrantRejected(Exception):
         self.reason = reason
 
 
-async def password_grant(username: str, password: str, scope: str = "openid profile") -> dict:
+async def password_grant(
+    username: str, password: str, scope: str = "openid profile", totp: str | None = None
+) -> dict:
     """OAuth password grant against the INTERNAL token endpoint.
 
     Returns the token payload. Raises PasswordGrantRejected for bad credentials
     or an account with pending required actions, TransientAuthError for anything
     that is the service's fault (unreachable, 5xx, misconfigured client).
 
-    Never logs the request body or the password: only status and error code.
+    `totp` is the one-time code for accounts with an authenticator app.
+
+    Never logs the request body, the password or the code: only status and error code.
     """
     data = {
         "grant_type": "password",
@@ -193,6 +197,8 @@ async def password_grant(username: str, password: str, scope: str = "openid prof
     }
     if settings.keycloak_client_secret:
         data["client_secret"] = settings.keycloak_client_secret
+    if totp:
+        data["totp"] = totp
 
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:

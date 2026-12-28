@@ -44,7 +44,13 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
 function rememberUser(token: string): void {
   const claims = decodeJwtPayload(token);
   if (!claims) return;
-  const realmAccess = (claims.realm_access as { roles?: string[] } | undefined) || undefined;
+  // Realm roles plus the City Help client roles, where its permissions live.
+  const access = (r: unknown): string[] => {
+    const roles = (r as { roles?: unknown } | undefined)?.roles;
+    return Array.isArray(roles) ? roles.filter((x): x is string => typeof x === 'string') : [];
+  };
+  const resource = claims.resource_access as Record<string, unknown> | undefined;
+  const roles = [...new Set([...access(claims.realm_access), ...access(resource?.['city-help'])])];
   // This realm's access token may omit preferred_username/sub; the identity
   // hydrated from the BFF must survive a token refresh, not be reset to null.
   const prev = currentUser;
@@ -52,7 +58,7 @@ function rememberUser(token: string): void {
     sub: (claims.sub as string) ?? prev?.sub ?? null,
     name: (claims.name as string) ?? prev?.name ?? null,
     username: (claims.preferred_username as string) ?? prev?.username ?? null,
-    roles: realmAccess?.roles ?? prev?.roles ?? [],
+    roles: roles.length ? roles : prev?.roles ?? [],
   };
 }
 

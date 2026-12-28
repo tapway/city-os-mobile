@@ -68,7 +68,7 @@ anywhere: it prints the resolved values, secrets included. The template lists ev
 | `CITY_HELP_API_URL` | e.g. `http://deploy-api-1:8001` (same docker network) or `http://10.0.0.5:8001` (LAN). |
 | `COOKIE_SECURE` | `true` (default in compose). Needs https in front. |
 | `UPSTREAM_NETWORK` | Optional. Existing docker network for the bff to join, e.g. `deploy_default` when City Help runs on this host. Only read when you add `-f deploy/docker-compose.mobile.upstream.yml` (see below). |
-| `MINIO_*` | Optional; evidence-photo uploads stay disabled unless endpoint + both keys are set. |
+| `MINIO_*` | Optional; evidence-photo uploads stay disabled unless endpoint + both keys are set. **`MINIO_BUCKET` must already exist** before uploads are enabled: the BFF never creates it, and the account it uses may be limited to the uploads prefix, so a missing bucket shows up as an upload error (503). `MINIO_REGION` (default `us-east-1`, MinIO's own default) must match the store's region. |
 
 `localhost:8001` in an env file means the bff container itself. To reach a service on the docker host use
 `host.docker.internal` (opt-in: uncomment `extra_hosts` in `deploy/docker-compose.mobile.yml`), but note a service bound only to the host's `127.0.0.1` is not reachable

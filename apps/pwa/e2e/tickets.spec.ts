@@ -38,6 +38,8 @@ async function login(page: Page) {
   await page.fill('#login-password', PASSWORD);
   // The PWA's own password form (AUTH_MODE=password) submits through the BFF; no hosted Keycloak page.
   await page.locator('form button[type="submit"]').click();
+  // Next opens the code page (issue #26); test accounts have no authenticator code.
+  await page.getByTestId('login-no-code').click();
 
   // Back through /auth/callback to the app's ticket list. Wait for the app's own
 // origin — matching only on "not /auth/*" would be satisfied on Keycloak's page

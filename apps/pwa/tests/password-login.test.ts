@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   fetchAuthMode,
   submitPasswordLogin,
-  createPasswordLoginController,
   LOGIN_ERROR_KEYS,
   loginErrorKey,
 } from '../src/lib/password-login';
@@ -77,58 +76,24 @@ describe('submitPasswordLogin', () => {
   });
 });
 
-describe('createPasswordLoginController', () => {
-  it('ignores a second submit while the first is in flight', async () => {
-    let release!: (v: { ok: true }) => void;
-    const submit = vi.fn(() => new Promise<{ ok: true }>((r) => (release = r)));
-    const onSuccess = vi.fn();
-    const c = createPasswordLoginController({ submit, onSuccess });
-
-    const first = c.submit('u', 'p');
-    expect(c.getState().busy).toBe(true);
-    await c.submit('u', 'p'); // double tap
-    expect(submit).toHaveBeenCalledTimes(1);
-
-    release({ ok: true });
-    await first;
-    expect(c.getState().busy).toBe(false);
-    expect(onSuccess).toHaveBeenCalledTimes(1);
-  });
-
-  it('surfaces the error, clears it on the next attempt, and frees the form', async () => {
-    const submit = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: false, messageKey: 'login.error.401' })
-      .mockResolvedValueOnce({ ok: true });
-    const onSuccess = vi.fn();
-    const c = createPasswordLoginController({ submit, onSuccess });
-    const seen: (string | null)[] = [];
-    c.subscribe(() => seen.push(c.getState().error));
-
-    await c.submit('u', 'p');
-    expect(c.getState()).toEqual({ busy: false, error: 'login.error.401' });
-    expect(onSuccess).not.toHaveBeenCalled();
-
-    await c.submit('u', 'p');
-    expect(seen).toContain(null); // cleared when the retry started
-    expect(onSuccess).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not call the server for blank fields', async () => {
-    const submit = vi.fn();
-    const c = createPasswordLoginController({ submit, onSuccess: vi.fn() });
-    await c.submit('  ', 'pw');
-    await c.submit('u', '');
-    expect(submit).not.toHaveBeenCalled();
-    expect(c.getState().error).toBe('login.error.422');
-  });
-});
+// Controller tests (Next, then code): tests/otp-login.test.ts.
 
 describe('PasswordLoginFields markup', () => {
   const render = (props: { busy: boolean; error: 'login.error.401' | null }) =>
     // React's server renderer keeps camelCase prop names (autoComplete); the DOM
     // attribute is case-insensitive, so compare lower-cased.
-    renderToStaticMarkup(createElement(PasswordLoginFields, { ...props, onSubmit: () => {} })).toLowerCase();
+    renderToStaticMarkup(
+      createElement(PasswordLoginFields, {
+        ...props,
+        step: 'credentials',
+        username: '',
+        showNoCode: true,
+        onNext: () => {},
+        onCode: () => {},
+        onSkipCode: () => {},
+        onBack: () => {},
+      }),
+    ).toLowerCase();
 
   it('has labelled, autofill-friendly inputs', () => {
     const html = render({ busy: false, error: null });
@@ -144,7 +109,7 @@ describe('PasswordLoginFields markup', () => {
 
   it('shows the error inline as an alert', () => {
     const html = render({ busy: false, error: 'login.error.401' });
-    expect(html).toMatch(/role="alert"[^>]*>[^<]*incorrect username or password/);
+    expect(html).toMatch(/role="alert"[^>]*>[^<]*wrong username or password/);
   });
 
   it('disables the form and says so while busy', () => {
