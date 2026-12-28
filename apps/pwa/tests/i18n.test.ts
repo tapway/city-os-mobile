@@ -264,6 +264,8 @@ describe('source labels (City Help enums.source)', () => {
     expect(sourceLabel('PHONE', 'en')).toBe('Phone');
     expect(sourceLabel('WALK_IN', 'ms')).toBe('Hadir sendiri');
     expect(sourceLabel('CITIZEN_PORTAL', 'en')).toBe('Citizen portal');
+    expect(sourceLabel('SENSOR', 'en')).toBe('Sensor');
+    expect(sourceLabel('SENSOR', 'ms')).toBe('Sensor');
     expect(sourceLabel('mobile', 'ms')).toBe('mobile');
     expect(sourceLabel('constructor', 'ms')).toBe('constructor');
   });

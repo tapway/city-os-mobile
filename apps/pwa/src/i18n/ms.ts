@@ -388,6 +388,7 @@ export const ms: Record<MessageKey, string> = {
   'source.MAJ': 'MAJ (My Aduan Johor)',
   'source.JIRA': 'Jira',
   'source.API': 'API',
+  'source.SENSOR': 'Sensor',
   'group.TRF': 'Trafik',
   'group.INF': 'Infrastruktur',
   'group.TL': 'Infrastruktur',
