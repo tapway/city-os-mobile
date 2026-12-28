@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .account import router as account_router
 from .auth import router as auth_router
 from .proxy import close_http_client, router as proxy_router
 from .settings import settings
@@ -29,6 +30,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router, prefix="/auth")
+app.include_router(account_router, prefix="/auth/account")
 # Uploads must be registered BEFORE the catch-all proxy so that
 # /api/uploads/* is handled here rather than forwarded upstream.
 app.include_router(uploads_router)

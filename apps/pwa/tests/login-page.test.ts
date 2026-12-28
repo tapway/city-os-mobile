@@ -11,12 +11,12 @@ describe('LoginBody', () => {
   it('password mode shows the form and no City Guard button', () => {
     const html = render('password');
     expect(html).toContain('login-username');
-    expect(html).not.toContain('Sign in with City Guard');
+    expect(html).not.toContain('Sign In With City Guard');
   });
 
   it('pkce mode keeps the City Guard button and no form', () => {
     const html = render('pkce');
-    expect(html).toContain('Sign in with City Guard');
+    expect(html).toContain('Sign In With City Guard');
     expect(html).not.toContain('login-username');
   });
 

@@ -7,6 +7,7 @@
  * a usable session — screens must await it before deciding the user is signed out.
  */
 import { cachesToClear } from './cache-policy';
+import { clearAllDrafts } from './report-draft';
 
 let accessToken: string | null = null;
 let expiresAt = 0;
@@ -250,6 +251,8 @@ export async function logout(): Promise<void> {
     await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
   } finally {
     await clearCachedResponses();
+    // A shared handset must not keep the last officer's unsent report (it can hold a caller's phone number).
+    await clearAllDrafts().catch(() => undefined);
     clearAccessToken();
     markSignedIn(false);
     window.location.href = '/login';

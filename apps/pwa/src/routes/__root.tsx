@@ -1,34 +1,30 @@
-import { Outlet, Link, useLocation } from '@tanstack/react-router';
-import { List, Clock, Plus } from 'lucide-react';
+import { useEffect, useRef, useState, type UIEvent } from 'react';
+import { Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { Tabbar, TabbarLink } from 'konsta/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ClipboardList, Map as MapIcon, Bell, User, Plus, RefreshCw } from 'lucide-react';
 import { logout, getSessionUser } from '../lib/auth';
+import { signOutEverywhere } from '../lib/account-api';
 import { canCreateTickets } from '../lib/permissions';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useOfflineSync } from '../hooks/useOfflineSync';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { PULL_THRESHOLD } from '../lib/pull-to-refresh';
+import { dockHidden, DOCK_STEP } from '../lib/dock-scroll';
 import { authNotice, syncNotice, otherUserNotice, photoDroppedNotice, lockedNotice, logoutWarning } from '../lib/offline-queue';
 import { useLang } from '../i18n/react';
 import { AppHeader } from './app-header';
+import { SignOutContext } from './profile';
+import { notifyAlertsChanged, useUnreadAlerts } from '../hooks/useUnreadAlerts';
 import { usePushLifecycle } from '../hooks/usePushLifecycle';
 import { disableDeviceAlerts } from '../lib/push-api';
 
-const NAV_ITEM_STYLE = {
-  display: 'flex',
-  flexDirection: 'column' as const,
-  alignItems: 'center',
-  padding: '4px 0',
-  textDecoration: 'none',
-};
-
-const NAV_LABEL_STYLE = {
-  fontFamily: 'var(--font-label)',
-  fontSize: '12px',
-  whiteSpace: 'nowrap' as const,
-  textTransform: 'uppercase' as const,
-  letterSpacing: '0.1em',
-};
+const TABS = ['/tickets', '/map', '/create-ticket', '/notifications', '/profile'] as const;
 
 export function RootLayout() {
   const { t, tm } = useLang();
   const location = useLocation();
+  const navigate = useNavigate();
   const online = useOnlineStatus();
   const { pending, syncing, lastResult, flush } = useOfflineSync();
   const droppedNotice = syncNotice(lastResult);
@@ -38,11 +34,15 @@ export function RootLayout() {
   const lockNotice = lockedNotice(lastResult);
   const showCreate = canCreateTickets(getSessionUser()?.roles);
   usePushLifecycle();
+  const { unread } = useUnreadAlerts(location.pathname !== '/login');
 
-  const signOut = async () => {
+  const signOut = async (everywhere = false) => {
     // Pending updates stay on the device, held until their author signs in again.
     const warning = logoutWarning(pending);
     if (warning && !window.confirm(tm(warning))) return;
+    // Ends the other devices' sessions first: if Keycloak refuses, this phone stays signed in
+    // and the caller shows why. The access token still works for the alerts call below.
+    if (everywhere) await signOutEverywhere();
     // A shared handset must stop receiving the departing officer's alerts before
     // the session is cleared (the unsubscribe call needs the access token).
     await Promise.race([
@@ -54,17 +54,59 @@ export function RootLayout() {
     await logout();
   };
   const isLogin = location.pathname === '/login';
+  const mainRef = useRef<HTMLElement>(null);
+  const queryClient = useQueryClient();
+  // Reloads what is on screen: the open ticket and its activity, or the ticket list.
+  const [hideDock, setHideDock] = useState(false);
+  const lastY = useRef(0);
+  const onScroll = (e: UIEvent<HTMLElement>) => {
+    const y = e.currentTarget.scrollTop;
+    setHideDock((hidden) => dockHidden(lastY.current, y, hidden));
+    if (Math.abs(y - lastY.current) >= DOCK_STEP) lastY.current = y;
+  };
+  useEffect(() => {
+    setHideDock(false);
+    lastY.current = 0;
+  }, [location.pathname]);
+  // Pull to refresh only where it reloads what you see: Work, a ticket, Alerts. Not on Map (it would fight
+  // dragging the map), Report (a form) or Profile.
+  const canPull = /^\/($|tickets|notifications)/.test(location.pathname);
+  const pull = usePullToRefresh(
+    mainRef,
+    () => {
+      notifyAlertsChanged();
+      return queryClient.invalidateQueries({ refetchType: 'active' });
+    },
+    canPull,
+  );
   const isActive = (path: string) =>
     path === '/tickets'
       ? location.pathname === '/' || location.pathname.startsWith('/tickets')
       : location.pathname.startsWith(path);
+  const go = (to: (typeof TABS)[number]) => void navigate({ to });
+  // A new tab slides in from the side of the tab you came from (CSS; none under reduced motion).
+  const tab = TABS.findIndex((p) => isActive(p));
+  const lastTab = useRef(tab);
+  const slide = useRef<'page-in' | 'page-in page-in-back' | 'page-in page-up'>('page-in');
+  if (lastTab.current !== tab) {
+    slide.current = TABS[tab] === '/create-ticket' ? 'page-in page-up' : tab < lastTab.current ? 'page-in page-in-back' : 'page-in';
+    lastTab.current = tab;
+  }
 
   return (
+    <>
     <div className="app-shell" style={{ background: 'var(--bg-deep)' }}>
-      {!isLogin && (
-        <AppHeader onSignOut={signOut} />
-      )}
-      <main className="app-content">
+      {!isLogin && <AppHeader />}
+      <main className={isLogin ? 'app-content' : 'app-content has-dock'} ref={mainRef} onScroll={isLogin ? undefined : onScroll}>
+        {(pull.distance > 0 || pull.refreshing) && (
+          <div
+            aria-hidden="true"
+            data-testid="pull-indicator"
+            style={{ display: 'flex', justifyContent: 'center', height: pull.refreshing ? 36 : pull.distance, overflow: 'hidden', color: 'var(--cyan)', opacity: pull.refreshing ? 1 : Math.min(1, pull.distance / PULL_THRESHOLD) }}
+          >
+            <RefreshCw size={18} className={pull.refreshing ? 'animate-spin' : undefined} style={{ alignSelf: 'center' }} />
+          </div>
+        )}
         {!isLogin && signInNotice && (
           <div
             role="alert"
@@ -74,7 +116,7 @@ export function RootLayout() {
             }}
           >
             <span style={{ flex: 1 }}>{tm(signInNotice)}</span>
-            <Link to="/login" style={{ color: 'var(--cyan)', fontFamily: 'var(--font-label)', textTransform: 'uppercase' }}>
+            <Link to="/login" style={{ color: 'var(--cyan)' }}>
               {t('offline.signInLink')}
             </Link>
           </div>
@@ -130,10 +172,7 @@ export function RootLayout() {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
               background: online ? 'rgba(61,232,255,0.08)' : 'rgba(239,68,68,0.12)',
               borderBottom: '1px solid var(--border)',
-              fontFamily: 'var(--font-label)',
-              fontSize: 12,
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
+              fontSize: 13,
               color: online ? 'var(--cyan)' : 'var(--danger)',
             }}
           >
@@ -152,8 +191,8 @@ export function RootLayout() {
                 disabled={syncing}
                 style={{
                   padding: '4px 10px', background: 'transparent', border: '1px solid var(--cyan)',
-                  borderRadius: 2, color: 'var(--cyan)', cursor: 'pointer', fontFamily: 'var(--font-label)',
-                  fontSize: 12, letterSpacing: '0.06em', textTransform: 'uppercase',
+                  borderRadius: 999, color: 'var(--cyan)', cursor: 'pointer', minHeight: 44,
+                  fontSize: 13,
                 }}
               >
                 {t('offline.sendNow')}
@@ -161,51 +200,74 @@ export function RootLayout() {
             )}
           </div>
         )}
-        <Outlet />
+        <SignOutContext.Provider value={signOut}>
+          <div key={tab} className={slide.current}>
+            <Outlet />
+          </div>
+        </SignOutContext.Provider>
       </main>
       {!isLogin && (
-        <nav
-          className="app-bottom-nav flex justify-around items-center px-4 py-2"
-          aria-label={t('nav.aria')}
-          style={{ background: 'var(--glass)', borderTop: '1px solid var(--border)', backdropFilter: 'blur(24px)' }}
-        >
-          <Link
-            to="/tickets"
-            style={{ ...NAV_ITEM_STYLE, color: isActive('/tickets') ? 'var(--cyan)' : 'var(--ink-dim)' }}
+        <Tabbar labels icons className={`dock !absolute bottom-0 left-0 z-10 ${hideDock ? 'dock-hidden' : ''}`} aria-label={t('nav.aria')}>
+          <TabbarLink
+            active={isActive('/tickets')}
+            onClick={() => go('/tickets')}
+            icon={<ClipboardList size={24} aria-hidden="true" />}
+            label={t('nav.tickets')}
             aria-current={isActive('/tickets') ? 'page' : undefined}
-          >
-            <List size={22} aria-hidden="true" />
-            <span style={NAV_LABEL_STYLE}>{t('nav.tickets')}</span>
-          </Link>
+          />
+          <TabbarLink
+            active={isActive('/map')}
+            onClick={() => go('/map')}
+            icon={<MapIcon size={24} aria-hidden="true" />}
+            label={t('nav.map')}
+            aria-current={isActive('/map') ? 'page' : undefined}
+          />
           {showCreate && (
-            <Link
-              to="/create-ticket"
-              aria-label={t('nav.report')}
-              aria-current={isActive('/create-ticket') ? 'page' : undefined}
-              className="flex flex-col items-center -mt-3"
-              style={{ textDecoration: 'none' }}
-            >
-              <div
-                style={{
-                  width: 48, height: 48, borderRadius: '50%',
-                  background: 'var(--cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  boxShadow: '0 0 20px var(--cyan-glow)',
-                }}
+            <div className="flex flex-1 items-center justify-center">
+              <button
+                type="button"
+                className="dock-plus"
+                onClick={() => go('/create-ticket')}
+                aria-label={t('nav.reportProblem')}
+                aria-current={isActive('/create-ticket') ? 'page' : undefined}
+                data-testid="dock-plus"
               >
-                <Plus size={24} style={{ color: 'var(--bg-deep)' }} aria-hidden="true" />
-              </div>
-            </Link>
+                <Plus size={28} aria-hidden="true" />
+              </button>
+            </div>
           )}
-          <Link
-            to="/attendance"
-            style={{ ...NAV_ITEM_STYLE, color: isActive('/attendance') ? 'var(--cyan)' : 'var(--ink-dim)' }}
-            aria-current={isActive('/attendance') ? 'page' : undefined}
-          >
-            <Clock size={22} aria-hidden="true" />
-            <span style={NAV_LABEL_STYLE}>{t('nav.attendance')}</span>
-          </Link>
-        </nav>
+          <TabbarLink
+            active={isActive('/notifications')}
+            onClick={() => go('/notifications')}
+            icon={
+              <span className="relative inline-flex">
+                <Bell size={24} aria-hidden="true" />
+                {unread > 0 && (
+                  <span
+                    data-testid="alerts-bell-count"
+                    aria-hidden="true"
+                    className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-white"
+                  >
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
+              </span>
+            }
+            label={t('nav.notifications')}
+            aria-label={unread > 0 ? `${t('nav.notifications')} — ${t('alerts.unreadCount', { n: unread })}` : t('nav.notifications')}
+            aria-current={isActive('/notifications') ? 'page' : undefined}
+            data-testid="alerts-bell"
+          />
+          <TabbarLink
+            active={isActive('/profile')}
+            onClick={() => go('/profile')}
+            icon={<User size={24} aria-hidden="true" />}
+            label={t('nav.profile')}
+            aria-current={isActive('/profile') ? 'page' : undefined}
+          />
+        </Tabbar>
       )}
     </div>
+    </>
   );
 }

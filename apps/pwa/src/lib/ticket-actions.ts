@@ -40,7 +40,7 @@ const DEFS: Record<FieldAction, Omit<ActionButton, 'action' | 'testId' | 'needsG
 /** Display order. Anything not listed here (close, void, escalate, ...) is never shown. */
 const ORDER: FieldAction[] = ['accept', 'start', 'resume', 'complete', 'need_support', 'upload_evidence'];
 
-function offeredNames(available: unknown): Set<string> {
+export function offeredNames(available: unknown): Set<string> {
   const out = new Set<string>();
   if (!Array.isArray(available)) return out;
   for (const entry of available) {

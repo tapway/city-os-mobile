@@ -92,7 +92,7 @@ self.addEventListener('push', (event) => {
       body: shown.body,
       tag: shown.tag,
       data: shown.data,
-      icon: '/icons/192.png',
+      icon: '/icons/app-192.png',
       badge: '/icons/alerts-96.png',
     } as NotificationOptions),
   );

@@ -1,31 +1,145 @@
 @import "tailwindcss";
+@import "konsta/react/theme.css";
 
 /* Tailwind v4 only scans this package by default. Button and Badge live in
    packages/ui, so without this their utility classes (h-11, bg-[var(--cyan)],
    rounded-sm ...) never reach the build and every CTA renders as bare text. */
 @source "../../../packages/ui/src";
 
+/* Manrope is loaded for digits 0-9 only (index.html), so letters fall through to Roboto.
+   Konsta sets its own --font-material (Roboto), so it is overridden too. */
+@theme {
+  --color-primary: #0e7490;
+  --font-sans: 'Manrope', 'Roboto', system-ui, sans-serif;
+  --font-material: 'Manrope', 'Roboto', system-ui, sans-serif;
+}
+:root {
+  color-scheme: light;
+}
+/* color-scheme makes the phone's own controls (keyboard, search box, scrollbars) follow the app. */
+.dark {
+  --color-primary: #3de8ff;
+  color-scheme: dark;
+}
+
+/* Terra HUD colours laid over Konsta's Material roles: navy glass, cyan accent, cyan borders. */
+html:root {
+  --k-color-primary: #0e7490;
+  --k-color-md-light-primary: #0e7490;
+  --k-color-md-light-on-primary: #ffffff;
+  --k-color-md-light-primary-container: #cfeef6;
+  --k-color-md-light-on-primary-container: #0b4f62;
+  --k-color-md-light-secondary: #0e7490;
+  --k-color-md-light-on-secondary: #ffffff;
+  --k-color-md-light-secondary-container: #d5eef5;
+  --k-color-md-light-on-secondary-container: #0b4f62;
+  --k-color-md-light-surface: #f2f4f8;
+  --k-color-md-light-surface-1: #ffffff;
+  --k-color-md-light-surface-2: #f7f9fc;
+  --k-color-md-light-surface-3: #eef2f7;
+  --k-color-md-light-surface-4: #e8edf4;
+  --k-color-md-light-surface-5: #e2e8f0;
+  --k-color-md-light-surface-variant: #e5ebf2;
+  --k-color-md-light-on-surface: #0f172a;
+  --k-color-md-light-on-surface-variant: #475569;
+  --k-color-md-light-outline: rgba(14, 116, 144, 0.4);
+  --k-color-md-light-outline-variant: rgba(15, 23, 42, 0.12);
+}
+html.dark {
+  --k-color-primary: #3de8ff;
+  --k-color-md-dark-primary: #3de8ff;
+  --k-color-md-dark-on-primary: #04222a;
+  --k-color-md-dark-primary-container: #0c3a46;
+  --k-color-md-dark-on-primary-container: #a5f3ff;
+  --k-color-md-dark-secondary: #3de8ff;
+  --k-color-md-dark-on-secondary: #04222a;
+  --k-color-md-dark-secondary-container: #10344a;
+  --k-color-md-dark-on-secondary-container: #bdf6ff;
+  --k-color-md-dark-surface: #06080f;
+  --k-color-md-dark-surface-1: #0a0e1a;
+  --k-color-md-dark-surface-2: #0f1526;
+  --k-color-md-dark-surface-3: #131c32;
+  --k-color-md-dark-surface-4: #16213a;
+  --k-color-md-dark-surface-5: #1a2643;
+  --k-color-md-dark-surface-variant: #131c32;
+  --k-color-md-dark-on-surface: #e8edf5;
+  --k-color-md-dark-on-surface-variant: #aab6ca;
+  --k-color-md-dark-outline: rgba(61, 232, 255, 0.3);
+  --k-color-md-dark-outline-variant: rgba(61, 232, 255, 0.16);
+}
+
+/* Numbers: Manrope (via the font stack), even width so columns line up. */
+.num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ═══════════════════════════════════════════════════════════════
  * Terra HUD Theme — dark glass-morphism design system
  * Matches the City Help console aesthetic (PR #31 Terra theme)
  * ═══════════════════════════════════════════════════════════════ */
 
+/* Light is the default (outdoor use); the HUD blues come back under .dark. */
 :root {
+  /* Backgrounds */
+  --bg-deep: #f2f4f8;
+  --bg: #ffffff;
+  --glass: rgba(255, 255, 255, 0.88);
+  --glass-strong: rgba(255, 255, 255, 0.96);
+  --glass-weak: rgba(255, 255, 255, 0.6);
+
+  /* Borders */
+  --border: rgba(15, 23, 42, 0.12);
+  --border-bright: rgba(14, 116, 144, 0.4);
+
+  /* Text */
+  --ink: #0f172a;
+  --ink-dim: #475569;
+  --ok-bg: #d7f2e0;   --ok-ink: #0b5a2a;
+  --warn-bg: #fde7c4; --warn-ink: #7a3e00;
+  --bad-bg: #fbdada;  --bad-ink: #9b1c1c;
+  --new-bg: #cfeef6;  --new-ink: #0b4f62;
+  --muted: #4b5563;
+  --ink-faint: #56657a;
+
+  /* Accents */
+  --cyan: #0e7490;
+  --cyan-glow: rgba(14, 116, 144, 0.14);
+  --indigo: #4f46e5;
+  --indigo-glow: rgba(79, 70, 229, 0.16);
+
+  /* Semantic */
+  --safe: #047857;
+  --warn: #92400e;
+  --danger: #b91c1c;
+  --orange: #ea580c;
+
+  /* Typography */
+  --font-display: 'Manrope', 'Roboto', system-ui, sans-serif;
+  --font-body: 'Manrope', 'Roboto', system-ui, sans-serif;
+}
+
+.dark {
   /* Backgrounds */
   --bg-deep: #06080f;
   --bg: #0a0e1a;
-  --glass: rgba(14, 20, 36, 0.72);
-  --glass-strong: rgba(20, 28, 48, 0.88);
-  --glass-weak: rgba(14, 20, 36, 0.5);
+  --glass: rgba(19, 28, 50, 0.94);
+  --glass-strong: rgba(24, 35, 62, 0.97);
+  --glass-weak: rgba(19, 28, 50, 0.6);
 
   /* Borders */
-  --border: rgba(61, 232, 255, 0.12);
-  --border-bright: rgba(61, 232, 255, 0.35);
+  --border: rgba(61, 232, 255, 0.22);
+  --border-bright: rgba(61, 232, 255, 0.4);
 
   /* Text */
-  --ink: #e2e8f0;
-  --ink-dim: #94a3b8;
-  --ink-faint: #7c8aa0;
+  --ink: #e8edf5;
+  --ink-dim: #aab6ca;
+  --ok-bg: #12402a;   --ok-ink: #a6efc2;
+  --warn-bg: #4a2f05; --warn-ink: #ffd391;
+  --bad-bg: #4d1616;  --bad-ink: #ffb4b4;
+  --new-bg: #0c3a46;  --new-ink: #a5e9fb;
+  --muted: #aab6ca;
+  --ink-faint: #93a1b8;
 
   /* Accents */
   --cyan: #3de8ff;
@@ -39,10 +153,26 @@
   --danger: #ef4444;
   --orange: #f97316;
 
-  /* Typography */
-  --font-display: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
-  --font-body: -apple-system, 'Segoe UI', system-ui, sans-serif;
-  --font-label: 'SF Mono', 'Consolas', monospace;
+  /* Konsta dark surfaces follow the HUD palette: page < card < raised */
+  --color-ios-dark-surface: #06080f;
+  --color-ios-dark-surface-1: #131c32;
+  --color-ios-dark-surface-1-shade: #0a1020;
+  --color-ios-dark-surface-1-tint: #26324d;
+  --color-ios-dark-surface-2: #0e1526;
+  --color-ios-dark-surface-3: #131c32;
+  --color-ios-dark-surface-variant: #1a2540;
+  --k-hairline-color: rgba(61, 232, 255, 0.18);
+  background-color: var(--bg-deep);
+  color: var(--ink);
+}
+
+/* Cards and inset lists need an edge in dark, or they melt into the page. */
+.dark [class~='dark:bg-ios-dark-surface-1'] {
+  border: 1px solid var(--border);
+}
+/* White label on bright cyan fails contrast; use the page colour instead. */
+.dark .bg-primary {
+  color: var(--bg-deep);
 }
 
 /* Native-feel globals */
@@ -61,7 +191,7 @@ body {
 }
 
 /* HUD background grid pattern */
-body::before {
+html.dark body::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -103,105 +233,16 @@ body::before {
   background: var(--bg-deep);
 }
 
-/* Top bar: one line from 360px up. The title gives way (ellipsis) before any
-   control wraps; the controls keep a 44px touch target. Below 440px Sign out is
-   icon-only (its text stays in the accessibility tree via aria-label + clip). */
-.topbar {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  background: var(--glass);
-  border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(24px);
-}
+/* Top bar (Konsta Navbar): the title gives way (ellipsis) so the bar stays one line. */
 .topbar-title {
-  flex: 1 1 auto;
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-label);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-.topbar > * {
-  flex-shrink: 0;
-}
-.topbar > .topbar-title {
-  flex-shrink: 1;
-}
-.topbar-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 10px;
-  white-space: nowrap;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  color: var(--ink-dim);
-  cursor: pointer;
-  font-family: var(--font-label);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-@media (max-width: 439px) {
-  .signout-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .topbar-signout {
-    padding: 0;
-  }
-}
-@media (min-width: 440px) {
-  .topbar {
-    padding: 6px 16px;
-  }
-}
-
-/* Glass panel — the primary card pattern */
-.glass-panel {
-  background: var(--glass);
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  position: relative;
-}
-
-.glass-panel::before,
-.glass-panel::after {
-  content: '';
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  pointer-events: none;
-}
-.glass-panel::before {
-  top: -1px;
-  left: -1px;
-  border-top: 1px solid var(--border-bright);
-  border-left: 1px solid var(--border-bright);
-}
-.glass-panel::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 1px solid var(--border-bright);
-  border-right: 1px solid var(--border-bright);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 /* HUD status dots */
@@ -212,77 +253,55 @@ body::before {
   display: inline-block;
 }
 
-/* HUD labels */
-.hud-label {
-  font-family: var(--font-label);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--ink-dim);
-}
+/* No visible scrollbars anywhere; touch scrolling still works. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
 
-.hud-title {
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  color: var(--cyan);
-  text-shadow: 0 0 12px var(--cyan-glow);
-}
+/* Work list: status chips, SLA ink, filter chip row, loading skeleton. */
+.chip-status { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.st-new { background: var(--new-bg); color: var(--new-ink); }
+.st-progress { background: var(--warn-bg); color: var(--warn-ink); }
+.st-done { background: var(--ok-bg); color: var(--ok-ink); }
+.st-bad { background: var(--bad-bg); color: var(--bad-ink); }
 
-/* Button base (for custom buttons outside @city-os/ui) */
-.hud-btn {
-  font-family: var(--font-label);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  cursor: pointer;
-  border: 1px solid var(--border);
-  border-radius: 2px;
-  transition: all 0.2s;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.hud-btn:hover {
-  border-color: var(--border-bright);
-  box-shadow: 0 0 12px var(--cyan-glow);
-}
-.hud-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+/* Map tab: ticket pins, your position, the pin card. */
+.map-pin { display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; border-radius: 9999px; border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 2px 6px rgba(0,0,0,0.4); cursor: pointer; padding: 0; }
+/* Single tickets: a status-coloured dot; groups: a count inside a ring of the status mix. */
+.map-dot { position: relative; display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 9999px; border: 2px solid #fff; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.35); cursor: pointer; padding: 0; }
+.map-dot::before, .map-group::before { content: ''; position: absolute; inset: -8px; }
+html.dark .map-dot { border-color: var(--bg); color: var(--bg); }
+.dot-bad { background: var(--bad-ink); }
+.dot-progress { background: var(--warn-ink); }
+.dot-new { background: var(--new-ink); }
+.dot-done { background: var(--ok-ink); }
+.map-dot-key { width: 12px; height: 12px; flex-shrink: 0; border-radius: 9999px; }
+.map-group { position: relative; display: inline-flex; width: 40px; height: 40px; padding: 4px; border: 0; border-radius: 9999px; box-shadow: 0 2px 6px rgba(0,0,0,0.35); cursor: pointer; }
+.map-group-m { width: 46px; height: 46px; }
+.map-group-l { width: 52px; height: 52px; }
+.map-group > span { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; border-radius: 9999px; background: var(--bg); color: var(--ink); font-size: 14px; font-weight: 700; }
+.map-pin-on { outline: 3px solid var(--cyan, #3de8ff); outline-offset: 2px; z-index: 2; }
+.map-me { display: block; width: 16px; height: 16px; border-radius: 9999px; border: 2px solid #fff; background: var(--cyan, #3de8ff); box-shadow: 0 0 0 6px rgba(61,232,255,0.25); }
+.map-card { background: var(--glass-strong, var(--bg)); color: var(--ink); box-shadow: 0 6px 24px rgba(0,0,0,0.45); z-index: 3; }
+.ink-bad { color: var(--bad-ink); }
+.ink-warn { color: var(--warn-ink); }
+.ink-muted { color: var(--muted); }
+.chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 8px; }
+.skeleton { border-radius: 8px; background: color-mix(in srgb, currentColor 10%, transparent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
 
-/* Status filter chips: one scrolling row. The right edge fades out so a
-   clipped chip reads as "more this way", not as a broken label. */
-.chip-row {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 8px;
-  margin-bottom: 4px;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+/* Dock: overlays the page and slides away while scrolling down. */
+.app-content.has-dock { padding-bottom: calc(80px + var(--k-safe-area-bottom, env(safe-area-inset-bottom))); }
+.dock { transition: transform 220ms cubic-bezier(0.2, 0, 0, 1); }
+.dock-hidden { transform: translateY(100%); }
+.dock-plus {
+  width: 56px; height: 56px; margin-top: -18px; border-radius: 18px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--k-color-md-light-primary); color: var(--k-color-md-light-on-primary);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
-.chip-row::-webkit-scrollbar {
-  display: none;
-}
-.chip-row > :last-child {
-  margin-right: 24px;
-}
-
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 4px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--ink-faint);
-  border-radius: 2px;
-}
+html.dark .dock-plus { background: var(--k-color-md-dark-primary); color: var(--k-color-md-dark-on-primary); box-shadow: 0 0 18px rgba(61, 232, 255, 0.35); }
+.dock-plus:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .dock { transition: none; } }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
@@ -300,9 +319,90 @@ body::before {
   outline-offset: 2px;
   border-radius: 2px;
 }
+/* Text boxes show focus with their own Material underline or outline; a second ring drew a box inside the box. */
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
 
 /* View transitions */
 ::view-transition-old(root), ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+/* A text box that grows with its text instead of scrolling inside (create-ticket growToFit). */
+.grow-text { height: auto; min-height: 72px; resize: none; overflow: hidden; field-sizing: content; }
+
+/* Dock: no Material touch ripple on the tabs (Konsta marks the wave's display !important). */
+.dock .k-touch-ripple-wave { visibility: hidden; }
+
+/* Dock tab changes: the new page slides in from the side of the tab you came from.
+   Fill mode backwards: no transform is left behind to trap fixed sheets inside the page. */
+.page-in { height: 100%; animation: 320ms cubic-bezier(0.05, 0.7, 0.1, 1) backwards page-in; }
+.page-in-back { animation-name: page-in-back; }
+@keyframes page-in { from { opacity: 0; transform: translateX(56px); } }
+@keyframes page-in-back { from { opacity: 0; transform: translateX(-56px); } }
+/* The report rises from the bottom like a sheet, not sideways like a tab. */
+.page-up { animation-name: page-up; animation-duration: 400ms; }
+@keyframes page-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }
+
+/* The password row holds the eye button (password-input.tsx); Konsta gives no class hook on the row. */
+li:has(> [data-testid='password-toggle']) { position: relative; }
+
+/* Search boxes: Konsta draws its own clear button; hide the browser's second one. */
+input[type='search']::-webkit-search-cancel-button, input[type='search']::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+
+/* Priority and other segmented tabs: the highlight glides to the chosen tab. */
+.k-segmented > span.absolute { transition: transform 320ms cubic-bezier(0.2, 0, 0, 1), width 320ms cubic-bezier(0.2, 0, 0, 1); }
+
+/* Dropdown sheet rows */
+.select-option { transition: background-color 150ms; }
+.select-option:active { background: rgb(0 0 0 / 0.06); }
+.select-option.is-picked { background: var(--k-color-md-light-secondary-container); }
+html.dark .select-option.is-picked { background: var(--k-color-md-dark-secondary-container); }
+.select-option:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* Segmented tabs: no ripple or pressed shade before the highlight glides. */
+.k-segmented .k-touch-ripple-wave { display: none !important; }
+.k-segmented .k-button { -webkit-tap-highlight-color: transparent; }
+.k-segmented .k-button:active { background-color: transparent; }
+
+/* Work rows (ticket-row.tsx): every flex level may shrink, so one-line text truncates inside the screen. */
+.ticket-row-inner, .ticket-row-inner > div, .ticket-row-inner > div > div { min-width: 0; }
+.ticket-row-inner > div > div { flex: 1 1 auto; }
+
+/* Bottom bar: every item takes an equal share, so the Operator's five fit down to 320 px phones. */
+.dock .k-link { flex: 1 1 0; min-width: 0; padding-left: 0; padding-right: 0; }
+/* One pill size on every tab: Konsta sizes it to the label's width, so Work got a narrower pill than Profile. */
+.dock .k-tabbar-link-icon { width: 3.5rem; }
+
+/* Sign-in card: one inset for every line, fields flush with the button. */
+.login-card { border-radius: 28px; }
+.login-fields .k-list-input > div:first-child { margin-left: 0; margin-right: 0; }
+
+/* One-time code: six boxes shown over one real input. */
+.otp-box {
+  flex: 1 1 0;
+  max-width: 2.75rem;
+  height: 3.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: var(--k-color-md-light-surface-variant);
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 600;
+  transition: border-color 120ms ease-out;
+}
+.dark .otp-box { background: var(--k-color-md-dark-surface-variant); }
+.otp-box-on { border-color: var(--k-color-md-light-primary); }
+.dark .otp-box-on { border-color: var(--k-color-md-dark-primary); }
+.otp-box.otp-box-bad { border-color: var(--danger); }
+.otp-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px; /* keeps iOS from zooming in on focus */
 }

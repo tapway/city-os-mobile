@@ -48,7 +48,7 @@ async function login(page: Page) {
     (url) => url.origin === APP_ORIGIN && !url.pathname.startsWith('/auth/'),
     { timeout: 40_000 },
   );
-  await page.waitForSelector('#ticket-search', { timeout: 30_000 });
+  await page.getByTestId('work-search-open').waitFor({ timeout: 30_000 });
 }
 
 /** Acquire a GPS fix and assert the coordinates are on screen. */
@@ -118,7 +118,8 @@ async function createTicket(page: Page, title: string) {
   // The report form offers only public incident types (INF6 on this stack).
 const PUBLIC_INCIDENT_TYPE = 'INF6';
 // Without a type the report is unclassified and has no workflow, so pick one (the same type the API suite uses).
-  await page.selectOption('#incident-type', PUBLIC_INCIDENT_TYPE);
+  await page.click('#incident-type');
+  await page.click(`[data-testid="incident-type-option"][data-value="${PUBLIC_INCIDENT_TYPE}"]`);
   await lockGps(page);
 
   await page.getByRole('button', { name: /submit report/i }).click();
@@ -153,12 +154,14 @@ test.describe('PWA shell', () => {
     await expect(page).toHaveTitle(/City OS/i);
   });
 
-  test('bottom navigation exposes the three field-officer sections', async ({ page }) => {
+  test('bottom navigation exposes the field-officer sections', async ({ page }) => {
     await login(page);
     const nav = page.getByRole('navigation', { name: /main navigation/i });
-    await expect(nav.getByRole('link', { name: /tickets/i })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /attendance/i })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /report an incident/i })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^work$/i })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^map$/i })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^alerts/i })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^profile$/i })).toBeVisible();
+    await expect(nav.getByRole('button', { name: /report a problem/i })).toBeVisible();
   });
 });
 
@@ -177,6 +180,7 @@ test.describe('Ticket journey', () => {
 
     // --- search finds it --------------------------------------------------
     await page.goto('/tickets');
+    await page.getByTestId('work-search-open').click();
     await page.fill('#ticket-search', RUN_TAG);
     await page.waitForTimeout(600); // debounce
     const cards = page.locator('[data-testid="ticket-card"]');
@@ -257,34 +261,6 @@ test.describe('Ticket journey', () => {
     const response = await page.request.get(src!);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toContain('image/');
-  });
-});
-
-test.describe('Attendance', () => {
-  test('clocking in records the device position', async ({ page }) => {
-    await login(page);
-    await page.goto('/attendance');
-    await page.waitForSelector('h1', { timeout: 20_000 });
-
-    await lockGps(page);
-
-    // The day's attendance is durable, so an earlier run can leave the officer
-    // already clocked in — or already finished, in which case the page correctly
-    // offers no control at all. Drive whichever state is presented.
-    const control = page.getByRole('button', { name: /clock (in|out)/i }).first();
-    await expect(control.or(page.getByText(/completed/i).first())).toBeVisible({
-      timeout: 20_000,
-    });
-
-    if (await control.count() > 0) {
-      await expect(control).toBeEnabled({ timeout: 20_000 });
-      await control.click();
-    }
-
-    // Either way the shift is now in a terminal state for today.
-    await expect(
-      page.getByText(/active|completed|not clocked in/i).first(),
-    ).toBeVisible({ timeout: 30_000 });
   });
 });
 

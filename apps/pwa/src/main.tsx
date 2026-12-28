@@ -1,4 +1,6 @@
 /// <reference types="vite-plugin-pwa/client" />
+import { App } from 'konsta/react';
+import { applyTheme, getTheme } from './lib/theme';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,9 +10,10 @@ import { RootLayout } from './routes/__root';
 import { LoginPage } from './routes/login';
 import { TicketsPage } from './routes/tickets';
 import { TicketDetailPage } from './routes/ticket.$id';
-import { AttendancePage } from './routes/attendance';
+import { ProfilePage } from './routes/profile';
 import { CreateTicketPage } from './routes/create-ticket';
 import { NotificationsPage } from './routes/notifications';
+import { MapPage } from './routes/map';
 import { initLang } from './i18n';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
@@ -87,13 +90,16 @@ const ticketDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/tickets/$id',
   component: TicketDetailPage,
+  // `as` = the Work inbox the ticket was opened from; it picks the role actions.
+  validateSearch: (search: Record<string, unknown>): { as?: string } =>
+    typeof search.as === 'string' ? { as: search.as } : {},
   beforeLoad: () => requireAuth({}),
 });
 
-const attendanceRoute = createRoute({
+const profileRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/attendance',
-  component: AttendancePage,
+  path: '/profile',
+  component: ProfilePage,
   beforeLoad: () => requireAuth({}),
 });
 
@@ -111,14 +117,22 @@ const notificationsRoute = createRoute({
   beforeLoad: () => requireAuth({}),
 });
 
+const mapRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/map',
+  component: MapPage,
+  beforeLoad: () => requireAuth({}),
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   indexRoute,
   ticketsRoute,
   ticketDetailRoute,
-  attendanceRoute,
+  profileRoute,
   createTicketRoute,
   notificationsRoute,
+  mapRoute,
 ]);
 
 const router = createRouter({ routeTree });
@@ -129,10 +143,15 @@ declare module '@tanstack/react-router' {
   }
 }
 
+applyTheme(getTheme());
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      {/* dark: always include Konsta's dark classes; the .dark class on <html> (lib/theme.ts) switches them, so a toggle at runtime works. */}
+      <App theme="material" dark safeAreas>
+        <RouterProvider router={router} />
+      </App>
     </QueryClientProvider>
   </React.StrictMode>
 );
